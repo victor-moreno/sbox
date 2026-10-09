@@ -132,7 +132,12 @@ PATH_EXTRA=(
 # Linux: the sandbox gets its own network namespace, except with direct slurm
 # (ENABLE_SLURM=1: slurmctld needs direct TCP), where the filter is advisory only.
 # Tools that ignore HTTP(S)_PROXY get no network. 0 disables all of this.
-NET_FILTER=1
+# learn (the default when unset; `aicode -netlearn` forces it for a launch):
+# no dialog, unknown hosts are allowed and appended to net-allow.conf as
+# "host  # learned <date> <project>"; aicode/sbox list them before launch and
+# after exit until confirmed (y: tag becomes "# confirmed", e: edit, other key
+# at launch: quit to edit the file by hand). 1 = ask in a dialog instead.
+NET_FILTER=learn
 # Unix sockets reachable despite the filter (macOS). Seatbelt resolves
 # symlinks: list the real target. Container VM sockets (~/.orbstack,
 # ~/.colima, ~/.lima) are always denied, since a docker socket is

@@ -15,7 +15,7 @@ sbox [-ro PATH] [-rw PATH] [-netlearn]   sandboxed shell
 | flag | effect |
 |---|---|
 | `-ro PATH` / `-rw PATH` | extra read-only / read-write path for this launch (repeatable) |
-| `-netlearn` | network filter on, but unknown hosts are allowed without asking and appended to `net-allow.conf` (tagged `# learned <date> <project>`) for the user to review later. `!host` denials still apply; Slurm jobs still deny unknown hosts |
+| `-netlearn` | network filter in learn mode for this launch (already the default, `NET_FILTER=learn`): unknown hosts are allowed without asking and appended to `net-allow.conf` (tagged `# learned <date> <project>`); the launcher lists them before the next launch and after exit until the user confirms them. `!host` denials still apply; Slurm jobs still deny unknown hosts |
 | `-sl` | Slurm through the broker, jobs run sandboxed (Linux) |
 | `-slurm-no-sandbox` | direct Slurm, jobs unsandboxed (user only, Linux) |
 | `-local` | use the model served at `localhost:8000` instead of the API |
@@ -107,8 +107,8 @@ when `net_filter=1` in `$SBOX_STATUS`.
 - Unknown host: the user may get a dialog (desktop) or tmux popup. Otherwise
   the proxy answers **403** with a hint. Then ask the user to allow it (exact
   host); don't retry in a loop.
-- `net_learn=1` in `$SBOX_STATUS` (`-netlearn` launch): unknown hosts are
-  allowed and recorded in `net-allow.conf` without asking. Every host you
+- `net_learn=1` in `$SBOX_STATUS` (`NET_FILTER=learn`, the default, or
+  `-netlearn`): unknown hosts are allowed and recorded in `net-allow.conf` without asking. Every host you
   contact ends up on the user's list: don't reach out to hosts you don't
   need.
 - HTTPS isn't decrypted: allowing a host allows all traffic to it.

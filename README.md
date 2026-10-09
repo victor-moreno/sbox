@@ -27,9 +27,9 @@ claude -docker       # docker via a colima VM that mounts only this folder
                      # (macOS, see Docker below)
 claude -ro ~/ref -rw ../data  # extra RO / RW paths for this launch only
                      # (repeatable; also for sbox), see Per-project paths
-claude -netlearn     # network filter on, unknown hosts allowed without asking
-                     # and appended to net-allow.conf ("# learned" comment)
-                     # for later review; also for sbox
+claude -netlearn     # network filter in learn mode (the default anyway,
+                     # NET_FILTER=learn): unknown hosts allowed and appended
+                     # to net-allow.conf for review; also for sbox
 sbox                 # interactive sandboxed shell
 ```
 
@@ -213,12 +213,12 @@ Not visible in `-docker` containers, whose VM mounts only the project.
 
 ## Network filter
 
-With `NET_FILTER=1` (the default), the sandbox reaches the internet only
+With `NET_FILTER=learn` (the default) or `1`, the sandbox reaches the internet only
 through `lib/netproxy.py`, a small HTTP proxy that runs outside the sandbox
 and is started by each `aicode`/`sbox` launch (`HTTP(S)_PROXY` point at it).
 
 - Hosts in `NET_ALLOW` (paths.conf) or `net-allow.conf` connect directly.
-- Any other host opens a dialog: **Deny**, **Allow** (this session) or
+- `NET_FILTER=1`: any other host opens a dialog: **Deny**, **Allow** (this session) or
   **Always allow** (appended to `net-allow.conf`). No answer in 60 s, or no
   display (SSH session, headless Linux), means deny; the 403 tells the coder
   which file to edit. Both files are read-only inside the sandbox and
@@ -228,11 +228,17 @@ and is started by each `aicode`/`sbox` launch (`HTTP(S)_PROXY` point at it).
   `a` Allow, `A` Always allow, any other key Deny (keys typed in the first
   0.6 s are ignored, so typing meant for the coder can't answer it). Launched
   outside tmux, it is still a 403.
-- `-netlearn`: no question, every unknown host is allowed and appended to
-  `net-allow.conf` as `host  # learned <date> <project>`, so a session's
-  domains can be reviewed afterwards (delete lines, or turn them into
-  `!host`). `!host` entries still deny. Forces the filter on even with
-  `NET_FILTER=0`. Slurm jobs don't learn: they deny unknown hosts as usual.
+- `NET_FILTER=learn` (default when unset; `-netlearn` forces it for one
+  launch, even over `NET_FILTER=0`/`1`): no question, every unknown host is
+  allowed and appended to `net-allow.conf` as `host  # learned <date> <project>`.
+  `!host` entries still deny. Slurm jobs don't learn: they deny unknown hosts
+  as usual.
+- Review: while `net-allow.conf` has `# learned` lines, `aicode`/`sbox` list
+  them before launching and again after the session ends. `y` confirms them
+  (the tag becomes `# confirmed`), `e` opens the file in `$EDITOR` (delete
+  lines, or turn them into `!host`), any other key quits before launch, so
+  the file can be edited by hand, or after exit leaves them for next time.
+  Without a terminal (VS Code wrapper) there is no review.
 - Patterns: `host`, `*.host` (subdomains), `host:port` (that port only, e.g.
   `10.10.0.2:22`), `!host` (deny, don't ask).
 - HTTPS is tunnelled, not decrypted, so allowing a host allows any traffic

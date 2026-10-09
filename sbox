@@ -29,7 +29,18 @@ source "$SBOX_ROOT/lib/extra-paths.sh"
 sbox_extra_paths "${EXTRA[@]+"${EXTRA[@]}"}"
 
 case "$(uname -s)" in
-  Darwin) exec "$SBOX_ROOT/lib/macos.sh" shell "$@" ;;
-  Linux)  exec "$SBOX_ROOT/lib/linux.sh" shell "$@" ;;
+  Darwin) _impl="$SBOX_ROOT/lib/macos.sh" ;;
+  Linux)  _impl="$SBOX_ROOT/lib/linux.sh" ;;
   *)      echo "sbox: unsupported platform: $(uname -s)" >&2; exit 1 ;;
 esac
+
+# hosts learned by netproxy are reviewed before and after the session, so the
+# launcher waits for it instead of exec'ing; Ctrl-C belongs to the session
+# (a no-op trap, not '', so the child still gets the default handler)
+source "$SBOX_ROOT/lib/net-review.sh"
+sbox_net_review launch
+trap : INT
+_rc=0
+"$_impl" shell "$@" || _rc=$?
+sbox_net_review exit
+exit $_rc
