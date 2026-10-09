@@ -1,5 +1,26 @@
 # sbox: guide for Claude Code running inside it
 
+## Launch flags (for the user)
+
+Set at launch only: to change them, the user quits and relaunches
+(`claude -c <flags>` resumes this conversation). Flags may go anywhere on the
+line; everything else is passed to the coder.
+
+```
+claude [flags] [claude args]    Claude Code in the sandbox (= aicode claude)
+aicode <coder> [flags] [args]   any coder (hermes, ...), same flags
+sbox [-ro PATH] [-rw PATH] [-netlearn]   sandboxed shell
+```
+
+| flag | effect |
+|---|---|
+| `-ro PATH` / `-rw PATH` | extra read-only / read-write path for this launch (repeatable) |
+| `-netlearn` | network filter on, but unknown hosts are allowed without asking and appended to `net-allow.conf` (tagged `# learned <date> <project>`) for the user to review later. `!host` denials still apply; Slurm jobs still deny unknown hosts |
+| `-sl` | Slurm through the broker, jobs run sandboxed (Linux) |
+| `-slurm-no-sandbox` | direct Slurm, jobs unsandboxed (user only, Linux) |
+| `-local` | use the model served at `localhost:8000` instead of the API |
+| `-docker` | docker via the colima VM that mounts only the project (macOS) |
+
 You are Claude Code running inside **sbox**, a sandbox that limits what you
 (and every command, hook, MCP server and subagent you start) can read,
 write and reach on the network. Other coders (`aicode hermes`, ...) get the
@@ -86,6 +107,10 @@ when `net_filter=1` in `$SBOX_STATUS`.
 - Unknown host: the user may get a dialog (desktop) or tmux popup. Otherwise
   the proxy answers **403** with a hint. Then ask the user to allow it (exact
   host); don't retry in a loop.
+- `net_learn=1` in `$SBOX_STATUS` (`-netlearn` launch): unknown hosts are
+  allowed and recorded in `net-allow.conf` without asking. Every host you
+  contact ends up on the user's list: don't reach out to hosts you don't
+  need.
 - HTTPS isn't decrypted: allowing a host allows all traffic to it.
 - Log of verdicts: `<project>/.tmp/sbox-net.log`.
 - Services on the host's localhost (Linux) are **not** reachable: the
@@ -262,12 +287,3 @@ to do; they'll relaunch, and `claude -c` keeps the conversation.
 `paths.conf` and `net-allow.conf` are in the sbox install dir
 (`paths_conf=` in `$SBOX_STATUS`). Changes to `paths.conf` take effect at the
 next launch; `net-allow.conf` is re-read live.
-
-## Launch flags (for the user)
-
-```
-claude [-sl] [-local] [-docker] [-ro PATH] [-rw PATH] [claude args]
-aicode <coder> ...      same flags, any coder (hermes, ...)
-sbox [-ro PATH] [-rw PATH]   sandboxed shell
--slurm-no-sandbox       direct Slurm, jobs unsandboxed (user only)
-```

@@ -8,7 +8,8 @@ outbound connection has to come through here, via HTTP(S)_PROXY.
   serve    CONNECT tunnels + plain http:// forwarding, filtered by host:
            allowed (NET_ALLOW / always-file) -> connect
            denied  ("!host" entries)         -> 403
-           unknown                           -> ask (dialog), else 403
+           unknown                           -> ask (dialog), else 403;
+                                                with --learn: allow + record
   forward  Linux only, runs INSIDE the sandbox: 127.0.0.1:PORT -> unix socket,
            bridging the private network namespace to the proxy outside.
   relay    Linux only, runs OUTSIDE: unix socket -> one fixed host:port (the
@@ -96,7 +97,8 @@ def open_in(root, rel):
 
 
 class Policy:
-    def __init__(self, static, always_file, project, log_file, log_root=None):
+    def __init__(self, static, always_file, project, log_file, log_root=None, learn=False):
+        self.learn = learn
         self.static = [p.strip().lower() for p in static if p.strip()]
         self.always_file = always_file
         self.project = project
@@ -155,14 +157,21 @@ class Policy:
         return await self.pending[host]
 
     async def ask(self, host, port):
-        async with self.dialog_lock:
-            answer = await asyncio.get_running_loop().run_in_executor(None, dialog, host, port, self.project)
+        if self.learn:
+            # -netlearn: "Always allow" without asking; the comment marks the
+            # entry for the user's later review ("#" is stripped on read)
+            answer = "always"
+            note = "  # learned %s %s" % (time.strftime("%F"), self.project)
+        else:
+            async with self.dialog_lock:
+                answer = await asyncio.get_running_loop().run_in_executor(None, dialog, host, port, self.project)
+            note = ""
         if answer == "always":
             with open(self.always_file, "a") as f:
-                f.write("%s\n" % host)
+                f.write("%s%s\n" % (host, note))
         self.session[host] = answer in ("allow", "always")
         self.pending.pop(host, None)
-        self.log("ask-" + answer, host, port)
+        self.log(("learn-" if self.learn else "ask-") + answer, host, port)
         return self.session[host]
 
 
@@ -350,7 +359,7 @@ async def watch(pid, cleanup):
 
 
 async def serve(a):
-    policy = Policy(a.allow, a.always_file, a.project, a.log, a.log_root)
+    policy = Policy(a.allow, a.always_file, a.project, a.log, a.log_root, a.learn)
     proxy = Proxy(policy, a.hint)
     if a.unix:
         server = await asyncio.start_unix_server(proxy.handle, a.unix)
@@ -497,6 +506,8 @@ def main():
     s.add_argument("--log-root")
     s.add_argument("--project", default="?")
     s.add_argument("--hint", default="")
+    # allow unknown hosts and record them in --always-file (aicode -netlearn)
+    s.add_argument("--learn", action="store_true")
     s.add_argument("--watch-pid", type=int)
     # Linux execs bwrap, so no shell trap is left to remove the temp dir
     s.add_argument("--cleanup")

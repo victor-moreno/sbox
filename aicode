@@ -24,6 +24,8 @@ fi
 # -local (any position): run claude against a model served on localhost.
 # -docker (any position, macOS): docker via a colima VM that mounts only the
 # project (see lib/macos.sh).
+# -netlearn (any position): network filter on, unknown hosts allowed without
+# asking and recorded in net-allow.conf for later review (lib/netproxy.py).
 # -ro PATH / -rw PATH (any position, repeatable): extra read-only / read-write
 # path for this launch, on top of paths.conf (see lib/extra-paths.sh).
 # All are stripped so the coder never sees them.
@@ -35,6 +37,7 @@ while [ $# -gt 0 ]; do
     -slurm-no-sandbox|--slurm-no-sandbox) export SBOX_SLURM=1 ;;
     -local|--local) export SBOX_LOCAL=1 ;;
     -docker|--docker) export SBOX_DOCKER=1 ;;
+    -netlearn|--netlearn) export SBOX_NETLEARN=1 ;;
     -ro|-rw)
       [ $# -ge 2 ] || { echo "aicode: $1 needs a path" >&2; exit 1; }
       EXTRA+=("${1#-}" "$2"); shift ;;

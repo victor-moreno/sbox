@@ -19,6 +19,8 @@ exec 2> >(tee -a "$SBOX_LAUNCHLOG" >&3)
 # per-launch extras from aicode/sbox: -ro/-rw, .paths.local.conf (lib/extra-paths.sh)
 RO+=(${(f)SBOX_RO})
 RW+=(${(f)SBOX_RW})
+# -netlearn needs the proxy, whatever NET_FILTER says
+[[ -n "${SBOX_NETLEARN:-}" ]] && NET_FILTER=1
 
 # homebrew prefix differs by arch
 if [[ -d /opt/homebrew ]]; then
@@ -319,7 +321,7 @@ if [[ "${NET_FILTER:-1}" == "1" ]]; then
     --watch-pid $$ --project "$SANDBOX_DIR" --log-root "$SANDBOX_DIR" --log .tmp/sbox-net.log \
     --always-file "$SBOX_ROOT/net-allow.conf" \
     --hint "Allow it outside the sandbox: add it to NET_ALLOW in $SBOX_ROOT/paths.conf or to $SBOX_ROOT/net-allow.conf" \
-    "${NET_ALLOW[@]/#/--allow=}" </dev/null >/dev/null 2>>"$_netlog" &
+    ${SBOX_NETLEARN:+--learn} "${NET_ALLOW[@]/#/--allow=}" </dev/null >/dev/null 2>>"$_netlog" &
   NETPID=$!
   for _i in {1..50}; do [[ -s "$NETDIR/port" ]] && break; sleep 0.1; done
   [[ -s "$NETDIR/port" ]] || { echo "aicode: netproxy did not start, see $_netlog" >&2; exit 1; }

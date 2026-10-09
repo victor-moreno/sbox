@@ -17,6 +17,8 @@ while IFS= read -r _p; do [ -n "$_p" ] && RW+=("$_p"); done <<< "${SBOX_RW:-}"
 # `aicode <coder> -sl` sets SBOX_SLURM=broker, `-slurm-no-sandbox` SBOX_SLURM=1
 # (direct munge); either wins over paths.conf's value
 [ -n "${SBOX_SLURM:-}" ] && ENABLE_SLURM="$SBOX_SLURM"
+# -netlearn needs the proxy, whatever NET_FILTER says
+[ -n "${SBOX_NETLEARN:-}" ] && NET_FILTER=1
 # missing in paths.conf = no slurm (it used to mean direct munge access)
 ENABLE_SLURM="${ENABLE_SLURM:-0}"
 # direct mode hands the sandbox munge: say so on every launch
@@ -186,6 +188,8 @@ if [ "${NET_FILTER:-1}" = "1" ]; then
     --log-root "$SANDBOX_DIR" --log "$SBOX_NETLOG" --always-file "$SBOX_ROOT/net-allow.conf"
     --hint "Allow it outside the sandbox: add it to NET_ALLOW in $SBOX_ROOT/paths.conf or to $SBOX_ROOT/net-allow.conf")
   for _h in "${NET_ALLOW[@]+"${NET_ALLOW[@]}"}"; do _net_args+=(--allow="$_h"); done
+  # session only: slurm jobs keep denying unknown hosts (_nargs below)
+  [ -n "${SBOX_NETLEARN:-}" ] && _net_args+=(--learn)
   if [ "${ENABLE_SLURM:-0}" = "1" ]; then
     echo "aicode: slurm without sandbox, network filter is advisory only (direct connections not blocked)" >&2
     python3 "$SBOX_ROOT/lib/netproxy.py" "${_net_args[@]}" --port-file "$NETDIR/port" \
@@ -615,6 +619,7 @@ coder=$CODER
 paths_conf=$SBOX_ROOT/paths.conf
 net_allow_file=$SBOX_ROOT/net-allow.conf
 net_filter=${NET_FILTER:-1}
+net_learn=${SBOX_NETLEARN:-0}
 slurm=${ENABLE_SLURM:-0}
 slurm_net=$([ "${_job_net:-0}" = 1 ] && echo 1 || echo 0)
 slurm_max_running=${SLURM_MAX_RUNNING:-20}

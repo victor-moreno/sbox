@@ -27,6 +27,9 @@ claude -docker       # docker via a colima VM that mounts only this folder
                      # (macOS, see Docker below)
 claude -ro ~/ref -rw ../data  # extra RO / RW paths for this launch only
                      # (repeatable; also for sbox), see Per-project paths
+claude -netlearn     # network filter on, unknown hosts allowed without asking
+                     # and appended to net-allow.conf ("# learned" comment)
+                     # for later review; also for sbox
 sbox                 # interactive sandboxed shell
 ```
 
@@ -225,6 +228,11 @@ and is started by each `aicode`/`sbox` launch (`HTTP(S)_PROXY` point at it).
   `a` Allow, `A` Always allow, any other key Deny (keys typed in the first
   0.6 s are ignored, so typing meant for the coder can't answer it). Launched
   outside tmux, it is still a 403.
+- `-netlearn`: no question, every unknown host is allowed and appended to
+  `net-allow.conf` as `host  # learned <date> <project>`, so a session's
+  domains can be reviewed afterwards (delete lines, or turn them into
+  `!host`). `!host` entries still deny. Forces the filter on even with
+  `NET_FILTER=0`. Slurm jobs don't learn: they deny unknown hosts as usual.
 - Patterns: `host`, `*.host` (subdomains), `host:port` (that port only, e.g.
   `10.10.0.2:22`), `!host` (deny, don't ask).
 - HTTPS is tunnelled, not decrypted, so allowing a host allows any traffic

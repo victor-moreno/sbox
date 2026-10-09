@@ -11,11 +11,12 @@ fi
 SBOX_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
 export SBOX_ROOT
 
-# -ro PATH / -rw PATH (repeatable) and .paths.local.conf, as in aicode
+# -ro PATH / -rw PATH (repeatable), -netlearn and .paths.local.conf, as in aicode
 ARGS=()
 EXTRA=()
 while [ $# -gt 0 ]; do
   case "$1" in
+    -netlearn|--netlearn) export SBOX_NETLEARN=1 ;;
     -ro|-rw)
       [ $# -ge 2 ] || { echo "sbox: $1 needs a path" >&2; exit 1; }
       EXTRA+=("${1#-}" "$2"); shift ;;
