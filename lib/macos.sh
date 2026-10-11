@@ -88,28 +88,6 @@ if [[ "$CODER" != "shell" ]]; then
   done < <(get_coder_paths "$CODER")
 fi
 
-# ── shared resources: opt-in per-project via symlink (see SHARED_RW in paths.conf) ─
-# Walks the project tree up to a few levels deep (pruning .git/node_modules/.venv,
-# since a symlink can live at any depth, e.g. tools/TTS), not just the top level.
-# Skipped entirely when SHARED_RW is empty, and depth-capped otherwise, since an
-# unbounded walk is slow in projects with many descendants.
-# Resolved via python3 rather than zsh's ${:A}, which needs stat access on
-# every ancestor of the target and silently returns the unresolved path
-# otherwise (observed for symlinks into ~/Downloads/claude while sandboxed).
-if (( ${#SHARED_RW[@]} > 0 )); then
-  _realpath() { python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
-  while IFS= read -r entry; do
-    target="$(_realpath "$entry")"
-    for allowed in "${SHARED_RW[@]}"; do
-      [[ -e "$allowed" ]] || continue
-      allowed_real="$(_realpath "$allowed")"
-      # match the shared path itself or anything under it, since a symlink
-      # may point deeper (e.g. jamovi/jamovi-src inside a shared jamovi dir)
-      [[ "$target" == "$allowed_real" || "$target" == "$allowed_real"/* ]] && RW+=("$allowed")
-    done
-  done < <(find "$SANDBOX_DIR" -maxdepth 2 \( -name .git -o -name node_modules -o -name .venv \) -prune -o -type l -print 2>/dev/null)
-fi
-
 # ── docker via colima: one shared VM, mounting only the current project ─────
 # docker = root in its VM, so the VM's mounts are the real boundary: OrbStack
 # shares the whole host filesystem, a default colima mounts ~. -docker uses

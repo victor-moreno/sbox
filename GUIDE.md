@@ -76,7 +76,6 @@ around the sandbox: it fails, and it costs the user's trust.
 | system (`/usr`, `/etc`, `/opt`), conda | read-only |
 | `RO` / `RW` entries of paths.conf, `-ro`/`-rw` launch flags, approved `.paths.local.conf` | as listed (see `$SBOX_STATUS`) |
 | `NODE_RO` / `NODE_RW` (Linux) | node-local paths such as `/scratch`: bound where they exist, also in Slurm jobs on nodes the login host doesn't share |
-| `SHARED_RW` | read-write, only in projects that contain a symlink into it |
 | `$HOME` (Linux) | a fresh empty tmpfs plus the binds above: writes elsewhere in `$HOME` **vanish** at exit |
 | `$HOME` (macOS) | hidden except the listed paths |
 | `/tmp` (Linux) | private tmpfs (RAM), gone at exit. Use `<project>/.tmp/` for scratch files that must survive or are large |
@@ -272,7 +271,6 @@ to do; they'll relaunch, and `claude -c` keeps the conversation.
 | a path for this project, every launch | you may write `<project>/.paths.local.conf` with lines `ro PATH` / `rw PATH`; the user approves it at the next launch |
 | a path for all projects | add it to `RO=(...)` / `RW=(...)` in `paths.conf` |
 | a path that only compute nodes have (`/scratch`) | add it to `NODE_RO=(...)` / `NODE_RW=(...)` in `paths.conf` |
-| a shared folder writable in some projects | add it to `SHARED_RW` and symlink it into the project |
 | a host on the network | add `host` (or `*.domain`, `host:port`) to `net-allow.conf` or `NET_ALLOW` in `paths.conf` (live, no relaunch) |
 | Slurm | relaunch with `-sl` |
 | network inside jobs | `SLURM_NET=1` in `paths.conf` (and the host allowed), relaunch |

@@ -177,8 +177,6 @@ Notes:
 ```
 paths.conf   define which paths the sandbox gets RO or RW
              CODER_RW_<coder> variables map coder → config dirs (RW)
-             SHARED_RW lists RW paths that are opt-in per project: a project
-             only gets one if it contains a symlink resolving to it
              CODER_PROJECT_ISOLATION sets coders with per-project history
              NET_FILTER / NET_ALLOW configure the network filter
              no changes to lib/* needed for new coders
@@ -354,7 +352,7 @@ gives the sandbox a docker daemon that only sees the project folder.
   file; it needs vz (macOS 13+), so older Intel Macs fail to start (qemu
   would need 9p). The sandbox gets that socket only, never `~/.colima`, so
   it can't change the mounts; don't add `~/.colima` to `paths.conf`.
-  `docker run -v "$PWD:/w"` works; other host paths (symlinked `SHARED_RW`
+  `docker run -v "$PWD:/w"` works; other host paths (`-rw` or `.paths.local.conf`
   dirs too) appear empty in containers.
 - One project at a time: `-docker` in another project restarts `sbox` with
   that mount (about 20 s, its running containers stop). While a `-docker`
