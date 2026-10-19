@@ -86,6 +86,7 @@ claudeOE() {
 # sandboxed history: sbox keeps it in <project>/.claude/projects/<slug>, while
 # native claude looks in $CLAUDE_CONFIG_DIR/projects/<slug>, so link the one
 # to the other. Invisible inside sbox (projects is bind-mounted over there).
+
 _claude_native() {
   local cfg="$1"; shift
   _sbox_cwd || return
@@ -109,9 +110,11 @@ _claude_native() {
   echo "claude binary not found" >&2; return 1
 }
 
-claude-native() { _claude_native "$HOME/.claude" "$@"; }
-claudeUB-native() { _claude_native "$HOME/.claudeUB" "$@"; }
-claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }
+# drop stale aliases of the same name: they would shadow the functions
+unalias claude-native claudeUB-native claudeOE-native 2>/dev/null
+function claude-native   { _claude_native "$HOME/.claude" "$@"; }
+function claudeUB-native { _claude_native "$HOME/.claudeUB" "$@"; }
+function claudeOE-native { _claude_native "$HOME/.claudeOE" "$@"; }
 
 # Interactive agy/codex in a tmux session, as claude() does. Unlike claude(),
 # a first arg that is not an option is a subcommand (agy models, codex exec, ...)
