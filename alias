@@ -70,3 +70,25 @@ claudeOE() {
   fi
 }
 
+
+# Native (unsandboxed) launch of a second profile that still resumes the
+# sandboxed history: sbox keeps it in <project>/.claude/projects/<slug>, while
+# native claude looks in $CLAUDE_CONFIG_DIR/projects/<slug>, so link the one
+# to the other. Invisible inside sbox (projects is bind-mounted over there).
+_claude_native() {
+  local cfg="$1"; shift
+  local dir slug
+  dir="$(pwd -P)"                      # sbox uses the physical path too
+  slug="${dir//[^a-zA-Z0-9]/-}"        # claude's project-folder naming
+  mkdir -p "$cfg/projects"
+  if [ -d "$dir/.claude/projects/$slug" ]; then
+    if [ -L "$cfg/projects/$slug" ] || [ ! -e "$cfg/projects/$slug" ]; then
+      ln -sfn "$dir/.claude/projects/$slug" "$cfg/projects/$slug"
+    else
+      echo "note: $cfg/projects/$slug is a real dir, not linking sbox history" >&2
+    fi
+  fi
+  CLAUDE_CONFIG_DIR="$cfg" "$HOME/.local/bin/claude" "$@"
+}
+claudeUB-native() { _claude_native "$HOME/.claudeUB" "$@"; }
+claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }

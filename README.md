@@ -177,6 +177,10 @@ Notes:
   binds the project's history onto `~/.claudeUB/projects` directly, since a
   memory path that resolves under `~/.claude` triggers Claude Code's
   sensitive-file prompt.
+  To resume that history without sbox, use `claudeUB-native -c` /
+  `claudeOE-native -c` from `alias`: they link
+  `~/.claudeUB/projects/<slug>` to `<project>/.claude/projects/<slug>` and
+  run `~/.local/bin/claude` directly.
 
 ```
 paths.conf   define which paths the sandbox gets RO or RW
