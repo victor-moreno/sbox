@@ -92,6 +92,17 @@ if [ "$CODER" != "shell" ]; then
         --bind "$SANDBOX_DIR/.$CODER/session-env" "$HOME/.$CODER/session-env"
         --bind "$SANDBOX_DIR/.$CODER/tasks" "$HOME/.$CODER/tasks"
       )
+      # Second profiles (~/.claudeUB, ~/.claudeOE): bind projects straight onto
+      # the profile's own path. Via the claude-share symlink into ~/.claude,
+      # memory writes resolve under ~/.claude and trip Claude Code's
+      # sensitive-path prompt. The symlink becomes a real (empty) dir once;
+      # history stays in ~/.claude/projects.
+      _cfg="${CLAUDE_CONFIG_DIR:-}"
+      if [ "$CODER" = "claude" ] && [ -n "$_cfg" ] && [ "$_cfg" != "$HOME/.claude" ] && [ -d "$_cfg" ]; then
+        [ -L "$_cfg/projects" ] && rm "$_cfg/projects"
+        mkdir -p "$_cfg/projects"
+        PROJECT_BWRAP+=(--bind "$SANDBOX_DIR/.$CODER/projects" "$_cfg/projects")
+      fi
       break
     fi
   done

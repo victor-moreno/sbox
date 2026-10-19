@@ -56,6 +56,8 @@ around the sandbox: it fails, and it costs the user's trust.
 - Linux: history is per project (`~/.claude/projects`, `session-env`,
   `tasks` are bound from `<project>/.claude/`), so `claude -c`/`--resume`
   see only this project's sessions, and memory files live there too.
+  With a second profile (`CLAUDE_CONFIG_DIR=~/.claudeUB`, `~/.claudeOE`) the
+  same `<project>/.claude/projects` is also bound on `$CLAUDE_CONFIG_DIR/projects`.
 - Changes to the sandbox need a relaunch: the user quits and runs
   `claude -c <flags>`, which resumes this conversation. Say which flags.
 - Network-using tools go through the proxy (see Network): WebFetch,

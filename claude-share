@@ -25,6 +25,8 @@ for src in "$SRC"/*; do
     # Per-dir markers and key material, not meant to be shared.
     .last-cleanup|.last-update-result.json|.ssh|*.bak) continue ;;
   esac
+  # Linux sbox binds per-project history onto DST/projects itself (lib/linux.sh)
+  [ "$name" = projects ] && [ "$(uname)" = Linux ] && continue
   dst="$DST/$name"
   if [ -L "$dst" ]; then
     [ "$(readlink "$dst")" = "$src" ] && continue

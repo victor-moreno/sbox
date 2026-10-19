@@ -173,6 +173,10 @@ Notes:
   (`CODER_PROJECT_ISOLATION`) bind-mounts over `~/.claude/projects`,
   `session-env` and `tasks`; after `claude-share` those are symlinks from
   `~/.claudeUB`, so both accounts get the same per-project history.
+  `projects` is the exception: sbox replaces that symlink with a real dir and
+  binds the project's history onto `~/.claudeUB/projects` directly, since a
+  memory path that resolves under `~/.claude` triggers Claude Code's
+  sensitive-file prompt.
 
 ```
 paths.conf   define which paths the sandbox gets RO or RW
