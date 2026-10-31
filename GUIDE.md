@@ -8,7 +8,7 @@ line; everything else is passed to the coder.
 
 ```
 claude [flags] [claude args]    Claude Code in the sandbox (= aicode claude)
-aicode <coder> [flags] [args]   any coder (hermes, ...), same flags
+aicode <coder> [flags] [args]   any coder (hermes, agy, ...), same flags
 sbox [-ro PATH] [-rw PATH] [-netlearn]   sandboxed shell
 ```
 

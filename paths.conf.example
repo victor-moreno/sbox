@@ -48,6 +48,8 @@ NODE_RW=(
 # For any coder not listed here, ~/.<coder> and ~/.<coder>.json are tried.
 CODER_RW_CLAUDE="$(printf '%s\n%s\n' "$HOME/.claude" "$HOME/.claude.json" "$HOME/.claudeUB")"
 CODER_RW_HERMES="$HOME/.hermes"
+# Antigravity CLI (agy): config, settings and conversations; login is in the Keychain
+CODER_RW_AGY="$HOME/.gemini"
 
 # Per-project isolation: coders whose conversation history is isolated per project.
 # Linux only (bind-mounts). macOS ignores this: claude already namespaces history
@@ -140,4 +142,6 @@ NET_ALLOW=(
   "*.r-project.org" "bioconductor.org" "*.bioconductor.org" "*.r-universe.dev"
   "packagemanager.posit.co"
   "huggingface.co" "*.huggingface.co" "*.hf.co"
+  # antigravity (agy): Google login and model APIs
+  "accounts.google.com" "*.googleapis.com"
 )

@@ -92,3 +92,10 @@ _claude_native() {
 }
 claudeUB-native() { _claude_native "$HOME/.claudeUB" "$@"; }
 claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }
+
+# Antigravity CLI inside sbox. No tmux session as in claude(): agy has
+# subcommands (models, mcp, update, ...) that the name-as-first-arg rule would
+# swallow. aicode finds the real binary (~/.local/bin/agy) via PATH, not this function.
+agy() {
+  "$HOME/bin/sbox/aicode" agy "$@"
+}

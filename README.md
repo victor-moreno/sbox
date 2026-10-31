@@ -16,6 +16,7 @@ alias claude-share='$DIR/claude-share'  # share ~/.claude with ~/.claudeUB
 # Usage
 aicode claude        # Claude Code in a sandbox
 aicode hermes        # Hermes Agent in a sandbox
+aicode agy           # Antigravity CLI in a sandbox (needs CODER_RW_AGY)
 aicode <any-cmd>     # any command on PATH or in homebrew
 claude -sl -c        # slurm via the broker for this launch (Linux): jobs run
                      # sandboxed, see SLURM.md; other args go to claude
