@@ -99,3 +99,9 @@ claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }
 agy() {
   "$HOME/bin/sbox/aicode" agy "$@"
 }
+
+# Codex CLI inside sbox, as agy() (no tmux: codex has subcommands). aicode
+# turns off codex's own sandbox, which cannot nest in sbox.
+codex() {
+  "$HOME/bin/sbox/aicode" codex "$@"
+}

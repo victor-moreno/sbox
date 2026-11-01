@@ -50,6 +50,8 @@ CODER_RW_CLAUDE="$(printf '%s\n%s\n' "$HOME/.claude" "$HOME/.claude.json" "$HOME
 CODER_RW_HERMES="$HOME/.hermes"
 # Antigravity CLI (agy): config, settings and conversations; login is in the Keychain
 CODER_RW_AGY="$HOME/.gemini"
+# Codex CLI: config, auth.json, sessions and the binary itself (~/.local/bin/codex links here)
+CODER_RW_CODEX="$HOME/.codex"
 
 # Per-project isolation: coders whose conversation history is isolated per project.
 # Linux only (bind-mounts). macOS ignores this: claude already namespaces history
@@ -144,4 +146,6 @@ NET_ALLOW=(
   "huggingface.co" "*.huggingface.co" "*.hf.co"
   # antigravity (agy): Google login and model APIs
   "accounts.google.com" "*.googleapis.com"
+  # codex: ChatGPT login and OpenAI APIs
+  "auth.openai.com" "api.openai.com" "chatgpt.com" "*.chatgpt.com"
 )

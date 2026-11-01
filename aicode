@@ -55,6 +55,11 @@ set -- "${ARGS[@]+"${ARGS[@]}"}"
 if [[ "$CODER" == "claude" ]]; then
   set -- --settings '{"sandbox":{"enabled":false}}' "$@"
 fi
+# Same for codex: its Seatbelt (macOS) / Landlock (Linux) sandbox cannot nest
+# inside sbox. -c is a global flag, so it also reaches subcommands (exec, ...).
+if [[ "$CODER" == "codex" ]]; then
+  set -- -c 'sandbox_mode="danger-full-access"' "$@"
+fi
 
 # -local must be resolved before either exec below, so it also applies when
 # aicode is re-entered from inside a sandbox shell.
