@@ -101,15 +101,36 @@ claude-native() { _claude_native "$HOME/.claude" "$@"; }
 claudeUB-native() { _claude_native "$HOME/.claudeUB" "$@"; }
 claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }
 
-# Antigravity CLI inside sbox. No tmux session as in claude(): agy has
-# subcommands (models, mcp, update, ...) that the name-as-first-arg rule would
-# swallow. aicode finds the real binary (~/.local/bin/agy) via PATH, not this function.
-agy() {
-  "$HOME/bin/sbox/aicode" agy "$@"
+# Interactive agy/codex in a tmux session, as claude() does. Unlike claude(),
+# a first arg that is not an option is a subcommand (agy models, codex exec, ...)
+# and runs directly: taking it as the session name would swallow it. The session
+# is <folder>-<coder>, so it doesn't attach to the folder's claude session.
+_coder_tmux() {
+  local coder="$1"; shift
+  if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
+    "$HOME/bin/sbox/aicode" "$coder" "$@"; return
+  fi
+  local name="$(basename "$PWD")-$coder"
+  local args=""
+  for a in "$@"; do args+=" $(printf '%q' "$a")"; done
+  # a failed launch (e.g. -docker refused) would close the pane with its error unread
+  args+=" || { printf '\\n[exit %s] press Enter to close' \$?; read _; }"
+  if [ -n "$TMUX" ]; then
+    # already inside tmux: nesting is refused, so create detached and switch to it
+    name="${name//[.:]/_}"  # tmux rewrites . and : in session names
+    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n "$coder" "\$HOME/bin/sbox/aicode $coder$args"
+    # on exit, return to the calling session: the default detach closes the terminal
+    tmux set-option -t "=$name" detach-on-destroy off
+    tmux switch-client -t "=$name"
+  else
+    tmux new-session -A -s "$name" -n "$coder" "\$HOME/bin/sbox/aicode $coder$args"
+  fi
 }
 
-# Codex CLI inside sbox, as agy() (no tmux: codex has subcommands). aicode
-# turns off codex's own sandbox, which cannot nest in sbox.
-codex() {
-  "$HOME/bin/sbox/aicode" codex "$@"
-}
+# Antigravity CLI inside sbox. aicode finds the real binary (~/.local/bin/agy)
+# via PATH, not this function.
+agy() { _coder_tmux agy "$@"; }
+
+# Codex CLI inside sbox. aicode turns off codex's own sandbox, which cannot
+# nest in sbox.
+codex() { _coder_tmux codex "$@"; }

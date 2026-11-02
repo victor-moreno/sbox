@@ -154,6 +154,10 @@ claudeUB --resume      # args starting with "-" keep the folder name as session
      folder. `tmux new-session -A` attaches if the session exists, so whichever
      account started it keeps running; the other function just re-attaches.
      Give an explicit name to run both accounts side by side.
+   - `agy` and `codex` also start in tmux, in a session named
+     `<folder>-agy` / `<folder>-codex`. Their first non-option argument is a
+     subcommand (`codex exec ...`, `agy models`), not a session name, so those
+     (and a bare prompt, `codex "fix the bug"`) run directly, without tmux.
 
 ## VS Code extension
 
