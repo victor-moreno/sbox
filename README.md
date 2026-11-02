@@ -182,7 +182,10 @@ Notes:
   To resume that history without sbox, use `claudeUB-native -c` /
   `claudeOE-native -c` from `alias`: they link
   `~/.claudeUB/projects/<slug>` to `<project>/.claude/projects/<slug>` and
-  run `~/.local/bin/claude` directly.
+  run the real claude binary directly (`~/.local/bin`, `/opt/homebrew/bin`
+  or `/usr/local/bin`, first found). Remove any older `claudeUB-native` /
+  `claudeOE-native` aliases (e.g. in `~/.alias`): zsh expands an alias in
+  a function name, so `alias` fails with `parse error near '()'`.
 
 ```
 paths.conf   define which paths the sandbox gets RO or RW

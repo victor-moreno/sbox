@@ -88,8 +88,15 @@ _claude_native() {
       echo "note: $cfg/projects/$slug is a real dir, not linking sbox history" >&2
     fi
   fi
-  CLAUDE_CONFIG_DIR="$cfg" "$HOME/.local/bin/claude" "$@"
+  # the real binary, not a PATH lookup (claude may be the sbox shim); its
+  # location differs: native installer, Homebrew arm64, Homebrew Intel cask
+  local c
+  for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do
+    [ -x "$c" ] && { CLAUDE_CONFIG_DIR="$cfg" "$c" "$@"; return; }
+  done
+  echo "claude binary not found" >&2; return 1
 }
+
 claudeUB-native() { _claude_native "$HOME/.claudeUB" "$@"; }
 claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }
 
