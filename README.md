@@ -180,7 +180,7 @@ Notes:
   memory path that resolves under `~/.claude` triggers Claude Code's
   sensitive-file prompt.
   To resume that history without sbox, use `claudeUB-native -c` /
-  `claudeOE-native -c` from `alias`: they link
+  `claudeOE-native -c` (or `claude-native` for `~/.claude`) from `alias`: they link
   `~/.claudeUB/projects/<slug>` to `<project>/.claude/projects/<slug>` and
   run the real claude binary directly (`~/.local/bin`, `/opt/homebrew/bin`
   or `/usr/local/bin`, first found). Remove any older `claudeUB-native` /

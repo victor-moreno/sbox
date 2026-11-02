@@ -97,6 +97,7 @@ _claude_native() {
   echo "claude binary not found" >&2; return 1
 }
 
+claude-native() { _claude_native "$HOME/.claude" "$@"; }
 claudeUB-native() { _claude_native "$HOME/.claudeUB" "$@"; }
 claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }
 
