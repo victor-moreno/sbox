@@ -1,6 +1,15 @@
 # Alias file
 
+# A terminal left in a folder that was deleted and recreated (sync tools, rm -rf
+# + mkdir) holds a dead cwd: every child shell fails with "getcwd: cannot access
+# parent directories" and aicode exits 1. Re-entering $PWD by path picks up the
+# new folder; if it is really gone, say so instead.
+_sbox_cwd() {
+  cd -- "$PWD" 2>/dev/null || { echo "sbox: $PWD no longer exists, cd elsewhere" >&2; return 1; }
+}
+
 claude() {
+  _sbox_cwd || return
   local name
   if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
     name="$1"; shift
@@ -24,6 +33,7 @@ claude() {
 }
 
 claudeUB() {
+  _sbox_cwd || return
   local name
   if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
     name="$1"; shift
@@ -48,6 +58,7 @@ claudeUB() {
 
 
 claudeOE() {
+  _sbox_cwd || return
   local name
   if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
     name="$1"; shift
@@ -77,6 +88,7 @@ claudeOE() {
 # to the other. Invisible inside sbox (projects is bind-mounted over there).
 _claude_native() {
   local cfg="$1"; shift
+  _sbox_cwd || return
   local dir slug
   dir="$(pwd -P)"                      # sbox uses the physical path too
   slug="${dir//[^a-zA-Z0-9]/-}"        # claude's project-folder naming
@@ -107,6 +119,7 @@ claudeOE-native() { _claude_native "$HOME/.claudeOE" "$@"; }
 # is <folder>-<coder>, so it doesn't attach to the folder's claude session.
 _coder_tmux() {
   local coder="$1"; shift
+  _sbox_cwd || return
   if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
     "$HOME/bin/sbox/aicode" "$coder" "$@"; return
   fi
@@ -130,6 +143,7 @@ _coder_tmux() {
 # Antigravity CLI inside sbox. aicode finds the real binary (~/.local/bin/agy)
 # via PATH, not this function.
 agy() { _coder_tmux agy "$@"; }
+alias gemini='agy'
 
 # Codex CLI inside sbox. aicode turns off codex's own sandbox, which cannot
 # nest in sbox.
