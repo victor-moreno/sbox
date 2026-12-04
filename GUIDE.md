@@ -142,8 +142,9 @@ when `net_filter=1` in `$SBOX_STATUS`.
   provided, so `.sif` images mount with squashfuse. `--nv` needs the GPU binds.
   Without `/dev/fuse` apptainer extracts the whole image into `/tmp`.
 - Docker: **none on Linux**, use apptainer. macOS only, see below.
-- PTYs: interactive sessions have `/dev/ptmx` and `/dev/pts`, so tools that
-  spawn a pseudo-terminal (`script`, `expect`, node-pty) work. Slurm jobs
+- PTYs: interactive sessions have a private `/dev/pts` (own devpts instance,
+  host ptys not listed) and `/dev/ptmx`, so tools that spawn a
+  pseudo-terminal (`script`, `expect`, node-pty, agy) work. Slurm jobs
   have no terminal and no PTYs.
 
 ## Slurm (Linux)

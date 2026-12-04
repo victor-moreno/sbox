@@ -362,30 +362,35 @@ bwrap_fs() {
   fi
   FS+=(--proc /proc)
 
-  # Minimal /dev — only essential devices instead of full /dev exposure
-  FS+=(--dir /dev)
-  # The /proc-backed links every real /dev has, which a bare --dir /dev lacks:
-  # without /dev/fd, bash process substitution (`cmd <(cmd)`) fails inside the
-  # sandbox. They expose nothing new — /proc is already mounted.
+  # Minimal /dev — only essential devices instead of full /dev exposure.
+  # Interactive: bwrap's --dev builds that same minimal set (null, zero, full,
+  # random, urandom, tty, fd/std* links) plus a PRIVATE devpts instance
+  # (ptmxmode=0666) and /dev/ptmx -> pts/ptmx, so PTYs can be allocated (agy,
+  # expect, script, node-pty). Binding the host's /dev/ptmx and /dev/pts does
+  # not work: on 4.18 the ptmx driver looks for "pts" beside ptmx on the host
+  # devtmpfs (ENOENT through a file bind), and the host pts/ptmx is mode 000.
+  # The terminal sbox was launched from stays usable via the inherited fds
+  # and /dev/console (bwrap binds the controlling tty there).
+  if [ "$1" != job ]; then
+    FS+=(--dev /dev)
+  else
+    FS+=(--dir /dev)
+    # The /proc-backed links every real /dev has, which a bare --dir /dev lacks:
+    # without /dev/fd, bash process substitution (`cmd <(cmd)`) fails inside the
+    # sandbox. They expose nothing new — /proc is already mounted.
+    FS+=(
+      --symlink /proc/self/fd /dev/fd
+      --symlink /proc/self/fd/0 /dev/stdin
+      --symlink /proc/self/fd/1 /dev/stdout
+      --symlink /proc/self/fd/2 /dev/stderr
+    )
+  fi
   FS+=(
-    --symlink /proc/self/fd /dev/fd
-    --symlink /proc/self/fd/0 /dev/stdin
-    --symlink /proc/self/fd/1 /dev/stdout
-    --symlink /proc/self/fd/2 /dev/stderr
     # POSIX shared memory (shm_open: PostgreSQL, torch dataloaders, NCCL).
     # A fresh private tmpfs, not the host's /dev/shm, so no host segments
     # are visible; like /tmp it is RAM, charged to the job's memory cgroup.
     --tmpfs /dev/shm
   )
-  # batch jobs have no terminal
-  # /dev/ptmx: without it no new PTYs can be allocated (openpty/forkpty fail),
-  # breaking tools that spawn shells on a pseudo-terminal (agy, expect, script,
-  # node-pty). The host's /dev/ptmx allocates in the host devpts bound below;
-  # /dev/pts needs --dev-bind too, or opening the new slave hits MS_NODEV.
-  if [ "$1" != job ] && [ -d /dev/pts ]; then
-    FS+=(--dev-bind /dev/pts /dev/pts)
-    [ -e /dev/ptmx ] && FS+=(--dev-bind /dev/ptmx /dev/ptmx)
-  fi
   # /dev/fuse: apptainer mounts .sif images with squashfuse_ll; without it
   # every run extracts the whole image to /tmp (a tmpfs here, i.e. RAM).
   # FUSE mounts stay inside the sandbox's own user/mount namespace.
