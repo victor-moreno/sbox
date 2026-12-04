@@ -113,6 +113,9 @@ fi
 CODER_BWRAP=()
 if [ "$CODER" != "shell" ]; then
   while IFS= read -r _p; do
+    # a trailing "/" marks a dir to create if missing (agy keeps its file
+    # token store there; without the bind it is lost on the tmpfs $HOME)
+    case "$_p" in */) _p="${_p%/}"; mkdir -p "$_p" ;; esac
     [ -e "$_p" ] || continue
     CODER_BWRAP+=(--bind "$_p" "$_p")
   done < <(get_coder_paths "$CODER")

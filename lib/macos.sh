@@ -84,6 +84,8 @@ fi
 CODER_RW_PATHS=()
 if [[ "$CODER" != "shell" ]]; then
   while IFS= read -r _p; do
+    # a trailing "/" marks a dir to create if missing (same as lib/linux.sh)
+    case "$_p" in */) _p="${_p%/}"; mkdir -p "$_p" ;; esac
     [[ -e "$_p" ]] && CODER_RW_PATHS+=("$_p")
   done < <(get_coder_paths "$CODER")
 fi

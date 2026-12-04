@@ -44,12 +44,13 @@ NODE_RW=(
 
 # Coder-specific RW paths, keyed by CODER_RW_<codername> variables.
 # Paths are newline-delimited to support spaces in paths.
-# Nonexistent paths are skipped.
+# Nonexistent paths are skipped; a trailing "/" creates the dir instead.
 # For any coder not listed here, ~/.<coder> and ~/.<coder>.json are tried.
 CODER_RW_CLAUDE="$(printf '%s\n%s\n' "$HOME/.claude" "$HOME/.claude.json" "$HOME/.claudeUB")"
 CODER_RW_HERMES="$HOME/.hermes"
-# Antigravity CLI (agy): config, settings and conversations; login is in the Keychain
-CODER_RW_AGY="$HOME/.gemini"
+# Antigravity CLI (agy): config, settings and conversations. Login is in the
+# Keychain on macOS; on Linux (no D-Bus in sbox) it is a file in ~/.config/antigravity
+CODER_RW_AGY="$(printf '%s\n%s\n' "$HOME/.gemini/" "$HOME/.config/antigravity/")"
 # Codex CLI: config, auth.json, sessions and the binary itself (~/.local/bin/codex links here)
 CODER_RW_CODEX="$HOME/.codex"
 

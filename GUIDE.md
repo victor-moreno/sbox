@@ -24,7 +24,8 @@ sbox [-ro PATH] [-rw PATH] [-netlearn]   sandboxed shell
 You are Claude Code running inside **sbox**, a sandbox that limits what you
 (and every command, hook, MCP server and subagent you start) can read,
 write and reach on the network. Other coders (`aicode hermes`, ...) get the
-same sandbox; the Claude Code section is the only part specific to it. This guide says what works, what doesn't,
+same sandbox, with their config dirs from `CODER_RW_<coder>` in paths.conf (agy: `~/.gemini`
+and `~/.config/antigravity`, where its login token lives); the Claude Code section is the only part specific to it. This guide says what works, what doesn't,
 and what to ask the user when you need more. Read it before you use Slurm,
 the network, ssh, GPUs, containers or paths outside the project.
 

@@ -16,7 +16,7 @@ alias claude-share='$DIR/claude-share'  # share ~/.claude with ~/.claudeUB
 # Usage
 aicode claude        # Claude Code in a sandbox
 aicode hermes        # Hermes Agent in a sandbox
-aicode agy           # Antigravity CLI in a sandbox (needs CODER_RW_AGY)
+aicode agy           # Antigravity CLI in a sandbox (needs CODER_RW_AGY: ~/.gemini/ and ~/.config/antigravity/)
 aicode codex         # Codex CLI in a sandbox (its own sandbox is turned off)
 aicode <any-cmd>     # any command on PATH or in homebrew
 claude -sl -c        # slurm via the broker for this launch (Linux): jobs run
@@ -194,6 +194,7 @@ Notes:
 ```
 paths.conf   define which paths the sandbox gets RO or RW
              CODER_RW_<coder> variables map coder → config dirs (RW)
+             (a trailing "/" creates a missing dir, e.g. agy's token store)
              CODER_PROJECT_ISOLATION sets coders with per-project history
              NET_FILTER / NET_ALLOW configure the network filter
              no changes to lib/* needed for new coders
