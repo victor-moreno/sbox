@@ -111,7 +111,10 @@ _claude_native() {
 }
 
 # drop stale aliases of the same name: they would shadow the functions
-unalias claude-native claudeUB-native claudeOE-native 2>/dev/null
+
+# alias claude-native='CLAUDE_CONFIG_DIR=$HOME/.claude ~/.local/bin/claude'
+# unalias claudeUB-native claudeOE-native 2>/dev/null
+
 function claude-native   { _claude_native "$HOME/.claude" "$@"; }
 function claudeUB-native { _claude_native "$HOME/.claudeUB" "$@"; }
 function claudeOE-native { _claude_native "$HOME/.claudeOE" "$@"; }
@@ -151,3 +154,8 @@ alias gemini='agy'
 # Codex CLI inside sbox. aicode turns off codex's own sandbox, which cannot
 # nest in sbox.
 codex() { _coder_tmux codex "$@"; }
+
+alias hermes='~/bin/sbox/hermes'
+alias he='hermes'
+
+
