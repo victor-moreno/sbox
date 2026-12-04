@@ -375,7 +375,14 @@ bwrap_fs() {
     --tmpfs /dev/shm
   )
   # batch jobs have no terminal
-  [ "$1" != job ] && [ -d /dev/pts ] && FS+=(--bind /dev/pts /dev/pts)
+  # /dev/ptmx: without it no new PTYs can be allocated (openpty/forkpty fail),
+  # breaking tools that spawn shells on a pseudo-terminal (agy, expect, script,
+  # node-pty). The host's /dev/ptmx allocates in the host devpts bound below;
+  # /dev/pts needs --dev-bind too, or opening the new slave hits MS_NODEV.
+  if [ "$1" != job ] && [ -d /dev/pts ]; then
+    FS+=(--dev-bind /dev/pts /dev/pts)
+    [ -e /dev/ptmx ] && FS+=(--dev-bind /dev/ptmx /dev/ptmx)
+  fi
   # /dev/fuse: apptainer mounts .sif images with squashfuse_ll; without it
   # every run extracts the whole image to /tmp (a tmpfs here, i.e. RAM).
   # FUSE mounts stay inside the sandbox's own user/mount namespace.
