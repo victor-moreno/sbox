@@ -91,6 +91,13 @@ around the sandbox: it fails, and it costs the user's trust.
   `RO`. Ask for `RW` if you really need to write there.
 - Symlinks in the project that point outside resolve only if the target is
   bound.
+- Python with uv: use a project `.venv` (`uv venv`, `uv add`, `uv sync`,
+  `uv run`); the cache `~/.cache/uv` is shared if `~/.cache` is RW. If
+  `~/.local` is RO, `uv python install`, `uv tool install` and `uv self
+  update` fail: pick an installed interpreter (`uv python list
+  --only-installed`) or ask the user to install one on the host. `uvx` works.
+  Packages come from `pypi.org`/`files.pythonhosted.org`; interpreter
+  downloads from `github.com`.
 
 ## Network
 
