@@ -418,7 +418,7 @@ def plan_sbatch(cfg, argv, script, cwd):
     sb = ["--parsable"]
     info = {"parsable": "parsable" in opts, "quiet": "quiet" in opts,
             "wait": "wait" in opts, "test": "test-only" in opts,
-            "array": None, "weight": 1}
+            "array": None}
     for n, v in sorted(opts.items()):
         cls = OPTS[n][2]
         if cls == "pass":
@@ -510,7 +510,6 @@ def apply_budget(cfg, sb, info):
                 msg = ("sbox: array limited to %d tasks at a time (budget %d/%d in use)\n"
                        % (new, used, cfg.max_running))
         info["throttle"] = new
-        info["weight"] = min(count, new)
     return entries, msg
 
 
@@ -521,8 +520,10 @@ def do_sbatch(cfg, req, conn):
     except Refused as e:
         return refuse("%s\n%s" % (e, allowed_text()))
     if "help" in names:
+        # network follows SLURM_NET (on by default), the text said "no network"
+        net = "filtered network (sbox allowlist)" if cfg.net_args is not None else "no network"
         return reply(0, "sbatch in the sbox sandbox: batch jobs and arrays only, "
-                        "single node, no network inside jobs.\n%s\n" % allowed_text())
+                        "single node, %s inside jobs.\n%s\n" % (net, allowed_text()))
     if "version" in names:
         return reply(*run(cfg, [cfg.bin["sbatch"], "--version"], conn))
     script = req.get("script_b64")
@@ -543,7 +544,7 @@ def do_sbatch(cfg, req, conn):
         jid = line.decode().strip().split(";")[0]
         if jid.isdigit() and lock:
             jobid.append(jid)
-            entries.append({"id": jid, "project": cfg.project, "weight": info["weight"],
+            entries.append({"id": jid, "project": cfg.project,
                             "throttle": info.get("throttle"), "time": int(time.time())})
             cfg.ledger.save(entries)
         release()

@@ -62,10 +62,12 @@ if [[ "$CODER" == "codex" ]]; then
   set -- -c 'sandbox_mode="danger-full-access"' "$@"
 fi
 
+SBOX_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
+
 # -local must be resolved before either exec below, so it also applies when
 # aicode is re-entered from inside a sandbox shell.
 if [ -n "${SBOX_LOCAL:-}" ]; then
-  source "$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)/lib/local-llm.sh"
+  source "$SBOX_ROOT/lib/local-llm.sh"
 fi
 
 # already inside a sandbox shell — just run the coder directly
@@ -74,7 +76,6 @@ if [ -n "$SANDBOX_DIR" ]; then
   exec command "$CODER" "$@"
 fi
 
-SBOX_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
 export SBOX_ROOT
 
 # after the in-sandbox exec above: paths can only be granted at launch

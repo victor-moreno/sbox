@@ -94,49 +94,12 @@ alias claudeUB='CLAUDE_CONFIG_DIR=$HOME/.claudeUB $HOME/bin/sbox/claude'
    `conda create -n tmux -c conda-forge tmux`, then add its `bin` to `PATH`.
    These functions replace the aliases above; each opens (or re-attaches to)
    a tmux session running the sandboxed claude with the chosen account:
+   `claude`, `claudeUB` and `claudeOE` in this repo's `alias` file (one
+   helper, `_claude_tmux`, profile `~/.claude`, `~/.claudeUB`, `~/.claudeOE`).
+   Source it from `~/.zshrc` or `~/.bashrc`:
 
 ```bash
-claude() {
-  local name
-  if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
-    name="$1"; shift
-  else
-    name="$(basename "$PWD")"
-  fi
-  local args=""
-  for a in "$@"; do args+=" $(printf '%q' "$a")"; done
-  if [ -n "$TMUX" ]; then
-    # already inside tmux: nesting is refused, so create detached and switch to it
-    name="${name//[.:]/_}"  # tmux rewrites . and : in session names
-    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n claude "CLAUDE_CONFIG_DIR=\"\$HOME/.claude\" \$HOME/bin/sbox/claude$args"
-    # on exit, return to the calling session: the default detach closes the terminal
-    tmux set-option -t "=$name" detach-on-destroy off
-    tmux switch-client -t "=$name"
-  else
-    tmux new-session -A -s "$name" -n claude "CLAUDE_CONFIG_DIR=\"\$HOME/.claude\" \$HOME/bin/sbox/claude$args"
-  fi
-}
-
-claudeUB() {
-  local name
-  if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
-    name="$1"; shift
-  else
-    name="$(basename "$PWD")"
-  fi
-  local args=""
-  for a in "$@"; do args+=" $(printf '%q' "$a")"; done
-  if [ -n "$TMUX" ]; then
-    # already inside tmux: nesting is refused, so create detached and switch to it
-    name="${name//[.:]/_}"  # tmux rewrites . and : in session names
-    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n claudeUB "CLAUDE_CONFIG_DIR=\"\$HOME/.claudeUB\" \$HOME/bin/sbox/claude$args"
-    # on exit, return to the calling session: the default detach closes the terminal
-    tmux set-option -t "=$name" detach-on-destroy off
-    tmux switch-client -t "=$name"
-  else
-    tmux new-session -A -s "$name" -n claudeUB "CLAUDE_CONFIG_DIR=\"\$HOME/.claudeUB\" \$HOME/bin/sbox/claude$args"
-  fi
-}
+source "$HOME/bin/sbox/alias"
 ```
 
 ```

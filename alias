@@ -8,7 +8,11 @@ _sbox_cwd() {
   cd -- "$PWD" 2>/dev/null || { echo "sbox: $PWD no longer exists, cd elsewhere" >&2; return 1; }
 }
 
-claude() {
+# claude / claudeUB / claudeOE: sbox claude for the profile ~/.<profile> in a
+# tmux session named after the folder (or the first argument if not a flag);
+# one helper, the three were copies differing only in the profile
+_claude_tmux() {
+  local prof="$1"; shift
   _sbox_cwd || return
   local name
   if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
@@ -20,66 +24,22 @@ claude() {
   for a in "$@"; do args+=" $(printf '%q' "$a")"; done
   # a failed launch (e.g. -docker refused) would close the pane with its error unread
   args+=" || { printf '\\n[exit %s] press Enter to close' \$?; read _; }"
+  local cmd="CLAUDE_CONFIG_DIR=\"\$HOME/.$prof\" \$HOME/bin/sbox/claude$args"
   if [ -n "$TMUX" ]; then
     # already inside tmux: nesting is refused, so create detached and switch to it
     name="${name//[.:]/_}"  # tmux rewrites . and : in session names
-    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n claude "CLAUDE_CONFIG_DIR=\"\$HOME/.claude\" \$HOME/bin/sbox/claude$args"
+    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n "$prof" "$cmd"
     # on exit, return to the calling session: the default detach closes the terminal
     tmux set-option -t "=$name" detach-on-destroy off
     tmux switch-client -t "=$name"
   else
-    tmux new-session -A -s "$name" -n claude "CLAUDE_CONFIG_DIR=\"\$HOME/.claude\" \$HOME/bin/sbox/claude$args"
+    tmux new-session -A -s "$name" -n "$prof" "$cmd"
   fi
 }
 
-claudeUB() {
-  _sbox_cwd || return
-  local name
-  if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
-    name="$1"; shift
-  else
-    name="$(basename "$PWD")"
-  fi
-  local args=""
-  for a in "$@"; do args+=" $(printf '%q' "$a")"; done
-  # a failed launch (e.g. -docker refused) would close the pane with its error unread
-  args+=" || { printf '\\n[exit %s] press Enter to close' \$?; read _; }"
-  if [ -n "$TMUX" ]; then
-    # already inside tmux: nesting is refused, so create detached and switch to it
-    name="${name//[.:]/_}"  # tmux rewrites . and : in session names
-    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n claudeUB "CLAUDE_CONFIG_DIR=\"\$HOME/.claudeUB\" \$HOME/bin/sbox/claude$args"
-    # on exit, return to the calling session: the default detach closes the terminal
-    tmux set-option -t "=$name" detach-on-destroy off
-    tmux switch-client -t "=$name"
-  else
-    tmux new-session -A -s "$name" -n claudeUB "CLAUDE_CONFIG_DIR=\"\$HOME/.claudeUB\" \$HOME/bin/sbox/claude$args"
-  fi
-}
-
-
-claudeOE() {
-  _sbox_cwd || return
-  local name
-  if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
-    name="$1"; shift
-  else
-    name="$(basename "$PWD")"
-  fi
-  local args=""
-  for a in "$@"; do args+=" $(printf '%q' "$a")"; done
-  # a failed launch (e.g. -docker refused) would close the pane with its error unread
-  args+=" || { printf '\\n[exit %s] press Enter to close' \$?; read _; }"
-  if [ -n "$TMUX" ]; then
-    # already inside tmux: nesting is refused, so create detached and switch to it
-    name="${name//[.:]/_}"  # tmux rewrites . and : in session names
-    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n claudeOE "CLAUDE_CONFIG_DIR=\"\$HOME/.claudeOE\" \$HOME/bin/sbox/claude$args"
-    # on exit, return to the calling session: the default detach closes the terminal
-    tmux set-option -t "=$name" detach-on-destroy off
-    tmux switch-client -t "=$name"
-  else
-    tmux new-session -A -s "$name" -n claudeOE "CLAUDE_CONFIG_DIR=\"\$HOME/.claudeOE\" \$HOME/bin/sbox/claude$args"
-  fi
-}
+claude()   { _claude_tmux claude "$@"; }
+claudeUB() { _claude_tmux claudeUB "$@"; }
+claudeOE() { _claude_tmux claudeOE "$@"; }
 
 
 # Native (unsandboxed) launch of a second profile that still resumes the

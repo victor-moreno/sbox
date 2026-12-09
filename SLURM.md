@@ -218,7 +218,7 @@ Only launcher messages land there; the job's output goes where the user asked.
   If `%N` exceeds what remains, it is clamped. Either way the caller is told
   on stderr. With `remaining == 0`, the submission is refused:
   "budget full (20/20): wait or scancel".
-- Ledger `~/.local/state/sbox/slurm/ledger.json` (`id, project, weight, time`),
+- Ledger `~/.local/state/sbox/slurm/ledger.json` (`id, project, throttle, time`),
   locked with `fcntl` across sessions. The lock is held through
   squeue → budget check → sbatch → ledger write. Pruning uses one
   `squeue --me -h -r -o %F` call per submission (one line per task; count per

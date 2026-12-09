@@ -10,7 +10,6 @@
 
 # Read+write inside sandbox (applies to all coders)
 RW=(
-  "/tmp"
   "$HOME/.cache"
   "$HOME/.config"
   "$HOME/.local/share/claude/versions/" # claude update
@@ -46,7 +45,7 @@ NODE_RW=(
 # Paths are newline-delimited to support spaces in paths.
 # Nonexistent paths are skipped; a trailing "/" creates the dir instead.
 # For any coder not listed here, ~/.<coder> and ~/.<coder>.json are tried.
-CODER_RW_CLAUDE="$(printf '%s\n%s\n' "$HOME/.claude" "$HOME/.claude.json" "$HOME/.claudeUB")"
+CODER_RW_CLAUDE="$(printf '%s\n' "$HOME/.claude" "$HOME/.claude.json" "$HOME/.claudeUB")"
 CODER_RW_HERMES="$HOME/.hermes"
 # Antigravity CLI (agy): config, settings and conversations. Login is in the
 # Keychain on macOS; on Linux (no D-Bus in sbox) it is a file in ~/.config/antigravity
