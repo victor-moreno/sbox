@@ -285,10 +285,14 @@ if [ -n "${SSH_DIR:-}" ] && [ -d "$SSH_DIR" ]; then
   # permissions") — which kills it before it reads anything else. Shadow the
   # system config with an empty file we own; ours is the per-user one.
   : > "$SSH_TMP/empty"
+  # handed to bwrap as open fds (--ro-bind-data) and deleted now: exec bwrap
+  # replaces this shell, so an EXIT trap never ran and /tmp/sbox-* piled up
+  exec 7<"$SSH_TMP/config" 8<"$SSH_TMP/empty"
+  rm -rf "$SSH_TMP"
   SSH_BWRAP=(
     --ro-bind "$SSH_DIR" "$SSH_DIR"
-    --ro-bind "$SSH_TMP/config" "$HOME/.ssh/config"
-    --ro-bind "$SSH_TMP/empty" /etc/ssh/ssh_config
+    --ro-bind-data 7 "$HOME/.ssh/config"
+    --ro-bind-data 8 /etc/ssh/ssh_config
   )
 fi
 
@@ -340,8 +344,9 @@ echo ""
 RCEOF
   fi
 } > "$RC_FILE"
-
-trap 'rm -rf "$RC_FILE" "${SSH_TMP:-}"' EXIT INT TERM
+# an fd for bwrap, the file deleted now (see SSH_TMP above)
+exec 6<"$RC_FILE"
+rm -f "$RC_FILE"
 
 # ── bwrap mount layout ───────────────────────────────────────────────────────
 # bwrap_fs <interactive|job> sets FS: the filesystem view, shared with the
@@ -505,7 +510,7 @@ BWRAP_BASE+=(
   "${PROJECT_TAIL[@]}"
   # Bound after SANDBOX_DIR so this stays visible even in the edge case where
   # SANDBOX_DIR is /tmp itself (which would otherwise shadow it).
-  --bind "$RC_FILE" /tmp/sandbox-rc
+  --ro-bind-data 6 /tmp/sandbox-rc
   --chdir "$SANDBOX_DIR"
   --die-with-parent
 )
@@ -698,22 +703,21 @@ if [ "$(findmnt -n -o FSTYPE /)" = rootfs ]; then
 fi
 if [ "$CODER" != "shell" ]; then
   # Write a wrapper script to avoid injecting CODER into bash -c string
-  WRAPPER="$(mktemp /tmp/sbox-wrap-XXXXXX)"
   # Unquoted heredoc expands $CODER now (validated name, safe), but $@ must
   # reach the wrapper verbatim or it expands here and all extra args bake
   # into one word (observed: aicode hermes --model x --message y collapsed).
-  cat > "$WRAPPER" <<WRAPEOF
+  # Straight to an fd, no temp file (see SSH_TMP above)
+  exec 9<<WRAPEOF
 #!/usr/bin/env bash
 source /tmp/sandbox-rc
 exec "$CODER" "\$@"
 WRAPEOF
-  chmod +x "$WRAPPER"
-  trap 'rm -rf "$RC_FILE" "${SSH_TMP:-}" "$WRAPPER"' EXIT INT TERM
 
-  # /tmp is a fresh tmpfs inside the sandbox, so the wrapper must be bound in
-  BWRAP_BASE+=(--ro-bind "$WRAPPER" /tmp/sandbox-wrap)
+  # /tmp is a fresh tmpfs inside the sandbox, so the wrapper must be bound in;
+  # run through bash: a --ro-bind-data file has no exec bit
+  BWRAP_BASE+=(--ro-bind-data 9 /tmp/sandbox-wrap)
   exec "${BWRAP[@]}" "${BWRAP_BASE[@]}" /usr/bin/env -i "${ENV_BASE[@]}" \
-    /tmp/sandbox-wrap "$@"
+    /usr/bin/bash /tmp/sandbox-wrap "$@"
 fi
 
 exec "${BWRAP[@]}" "${BWRAP_BASE[@]}" /usr/bin/env -i "${ENV_BASE[@]}" \

@@ -22,9 +22,20 @@ sbox_net_review() {
     read -r k || k=
     case "$k" in
       y|Y)
-        # rewrite in place (keeps the inode, a symlink stays a symlink)
-        out=$(awk -v n="$n" 'NR <= n { sub(/# learned /, "# confirmed ") } 1' "$f") &&
-          printf '%s\n' "$out" > "$f"
+        # rewrite in place (keeps the inode, a symlink stays a symlink), under
+        # the lock netproxy appends with: a host another session learns
+        # meanwhile was lost between read and rewrite
+        python3 -c '
+import fcntl, sys
+n = int(sys.argv[2])
+with open(sys.argv[1], "r+") as f:
+    fcntl.flock(f, fcntl.LOCK_EX)
+    lines = f.readlines()
+    lines[:n] = [l.replace("# learned ", "# confirmed ", 1) for l in lines[:n]]
+    f.seek(0)
+    f.writelines(lines)
+    f.truncate()
+' "$f" "$n"
         return 0 ;;
       e|E) "${EDITOR:-vi}" "$f" ;;
       *)

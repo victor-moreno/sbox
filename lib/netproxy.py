@@ -28,6 +28,7 @@ only the host name is known — allowing a host allows any traffic to it.
 """
 import argparse
 import asyncio
+import fcntl
 import os
 import re
 import select
@@ -157,6 +158,14 @@ class Policy:
         return await self.pending[host]
 
     async def ask(self, host, port):
+        # pending dropped whatever happens: an error left a failed future there
+        # and every later request to this host failed with it for the session
+        try:
+            return await self._ask(host, port)
+        finally:
+            self.pending.pop(host, None)
+
+    async def _ask(self, host, port):
         if self.learn:
             # -netlearn: "Always allow" without asking; the comment marks the
             # entry for the user's later review ("#" is stripped on read)
@@ -168,9 +177,10 @@ class Policy:
             note = ""
         if answer == "always":
             with open(self.always_file, "a") as f:
+                # lib/net-review.sh rewrites the file under this lock
+                fcntl.flock(f, fcntl.LOCK_EX)
                 f.write("%s%s\n" % (host, note))
         self.session[host] = answer in ("allow", "always")
-        self.pending.pop(host, None)
         self.log(("learn-" if self.learn else "ask-") + answer, host, port)
         return self.session[host]
 
@@ -279,10 +289,15 @@ def split_hostport(s, default):
         port = rest[1:] if rest.startswith(":") else ""
     else:
         host, _, port = s.rpartition(":") if s.count(":") == 1 else (s, "", "")
-    return host.lower().rstrip("."), int(port) if port else default
+    if not port:
+        return host.lower().rstrip("."), default
+    # None for a malformed port ("CONNECT host:abc"): int() here raised in the
+    # handler, which then left the client hanging
+    ok = port.isdigit() and 0 < int(port) < 65536
+    return host.lower().rstrip("."), int(port) if ok else None
 
 
-async def pipe(reader, writer):
+async def pipe(reader, writer, half_close=False):
     try:
         while True:
             data = await reader.read(65536)
@@ -290,10 +305,20 @@ async def pipe(reader, writer):
                 break
             writer.write(data)
             await writer.drain()
+        if half_close and writer.can_write_eof():
+            # the client shut its sending side (nc, ssh ProxyCommand): pass the
+            # EOF on and keep the response coming; closing here cut it off
+            writer.write_eof()
+            return
     except (OSError, asyncio.IncompleteReadError):
         pass
-    finally:
-        writer.close()
+    writer.close()
+
+
+async def splice(reader, writer, up_r, up_w):
+    """client <-> upstream; ends when upstream does (half-close in between)."""
+    await asyncio.gather(pipe(reader, up_w, half_close=True), pipe(up_r, writer))
+    up_w.close()
 
 
 def reply(writer, status, body=""):
@@ -324,6 +349,8 @@ class Proxy:
                 return reply(writer, "400 Bad Request", "sbox proxy: absolute http:// URL expected\n")
             host, port = split_hostport(u.netloc.rpartition("@")[2], 80)
             path = (u.path or "/") + ("?" + u.query if u.query else "")
+        if port is None:
+            return reply(writer, "400 Bad Request", "sbox proxy: bad port in %r\n" % target)
         if not HOST_RE.match(host) or not await self.policy.allowed(host, port):
             return reply(writer, "403 Forbidden",
                          "sbox network filter: %s is not allowed.\n%s\n" % (host, self.hint))
@@ -341,7 +368,7 @@ class Proxy:
             kept = [h for h in headers.split("\r\n") if h and h.split(":", 1)[0].strip().lower() not in drop]
             up_w.write(("%s %s %s\r\n%s\r\nConnection: close\r\n\r\n"
                         % (method, path, version, "\r\n".join(kept))).encode("latin-1"))
-        await asyncio.gather(pipe(reader, up_w), pipe(up_r, writer))
+        await splice(reader, writer, up_r, up_w)
 
 
 async def watch(pid, cleanup):
@@ -383,7 +410,7 @@ async def forward(a):
         except OSError:
             writer.close()
             return
-        await asyncio.gather(pipe(reader, up_w), pipe(up_r, writer))
+        await splice(reader, writer, up_r, up_w)
 
     server = await asyncio.start_server(handle, "127.0.0.1", a.listen)
     async with server:
@@ -402,7 +429,7 @@ async def relay(a):
         except OSError:
             writer.close()
             return
-        await asyncio.gather(pipe(reader, up_w), pipe(up_r, writer))
+        await splice(reader, writer, up_r, up_w)
 
     server = await asyncio.start_unix_server(handle, a.unix)
     if a.watch_pid:
@@ -436,7 +463,7 @@ async def publish(a):
         except OSError:
             writer.close()
             return
-        await asyncio.gather(pipe(reader, up_w), pipe(up_r, writer))
+        await splice(reader, writer, up_r, up_w)
 
     # fails here (port in use) before the port file exists: the launcher waits on it
     server = await asyncio.start_server(handle, "0.0.0.0", a.listen)
