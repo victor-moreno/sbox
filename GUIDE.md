@@ -285,6 +285,7 @@ to do; they'll relaunch, and `claude -c` keeps the conversation.
 | a path for this project, every launch | you may write `<project>/.paths.local.conf` with lines `ro PATH` / `rw PATH`; the user approves it at the next launch |
 | a path for all projects | add it to `RO=(...)` / `RW=(...)` in `paths.conf` |
 | a path that only compute nodes have (`/scratch`) | add it to `NODE_RO=(...)` / `NODE_RW=(...)` in `paths.conf` |
+| a conda package (R `r-*`, bioconda) | if the env is in `RW` of `paths.conf`: `conda install -n <env> <pkg>` works (needs a writable `pkgs_dirs` entry, e.g. `~/.cache/conda/pkgs`, and `conda.anaconda.org` allowed). Otherwise ask the user to run it on the host |
 | a host on the network | add `host` (or `*.domain`, `host:port`) to `net-allow.conf` or `NET_ALLOW` in `paths.conf` (live, no relaunch) |
 | Slurm | relaunch with `-sl` |
 | network inside jobs | `SLURM_NET=1` in `paths.conf` (and the host allowed), relaunch |
