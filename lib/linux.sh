@@ -123,6 +123,7 @@ fi
 # ── coder-specific RW binds from paths.conf CODER_RW ─────────────────────────
 # After the isolation block, which may create ~/.<coder> and ~/.<coder>.json
 CODER_BWRAP=()
+_coder_paths=()
 if [ "$CODER" != "shell" ]; then
   while IFS= read -r _p; do
     # a trailing "/" marks a dir to create if missing (agy keeps its file
@@ -130,6 +131,7 @@ if [ "$CODER" != "shell" ]; then
     case "$_p" in */) _p="${_p%/}"; mkdir -p "$_p" ;; esac
     [ -e "$_p" ] || continue
     CODER_BWRAP+=(--bind "$_p" "$_p")
+    _coder_paths+=("$_p")
   done < <(get_coder_paths "$CODER")
 fi
 
@@ -152,6 +154,16 @@ done
 for p in "${RW[@]}"; do
   [ -e "$p" ] || continue
   USER_BINDS+=(--bind "$p" "$p")
+done
+# RO entries inside a writable one (RW, or a coder dir: ~/.claude/CLAUDE.md in
+# ~/.claude): the later parent bind hides the RO bind and the file becomes
+# writable, so these are bound again after the coder binds (see FS below)
+RO_OVER=()
+for p in "${RO[@]}"; do
+  [ -e "$p" ] || continue
+  for w in "${RW[@]}" "${_coder_paths[@]+"${_coder_paths[@]}"}"; do
+    case "$p" in "${w%/}"/*) RO_OVER+=(--ro-bind "$p" "$p"); break ;; esac
+  done
 done
 # node-local paths (paths.conf NODE_RO/NODE_RW, e.g. /scratch on GPU nodes):
 # bwrap checks them where it runs, so jobs get them on nodes that have them
@@ -367,6 +379,7 @@ bwrap_fs() {
       "${CODER_BWRAP[@]}"
       "${CONDA_BWRAP[@]}"
       "${PROJECT_BWRAP[@]}"
+      "${RO_OVER[@]+"${RO_OVER[@]}"}"
       # after the coder binds: SSH_DIR stays read-only even when it sits inside a
       # coder's RW config dir (e.g. ~/.claude/.ssh), so the key can't be rewritten
       "${SSH_BWRAP[@]}"

@@ -189,8 +189,8 @@ Check `slurm=` in `$SBOX_STATUS`:
 - `scontrol`: only `scontrol [-o|-d] show <entity> [id]`.
 - `squeue`, `sinfo`, `sacct`, `sstat`, `sprio`, `sshare`: as usual.
 - Budget: `slurm_max_running` jobs + array tasks (running or pending), shared
-  by all sbox sessions of the user. Arrays get a `%N` throttle to fit; when
-  it's full, sbatch is refused: wait or scancel.
+  by all sbox sessions of the user. Arrays get a `%N` throttle to fit (`%0`,
+  Slurm's "no limit", is refused); when it's full, sbatch is refused: wait or scancel.
 
 ### Inside a job
 

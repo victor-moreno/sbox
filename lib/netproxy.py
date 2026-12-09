@@ -544,6 +544,12 @@ def main():
         return connect(a)
     # Ctrl-C in the sandboxed terminal must not take the proxy down
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    # in a Slurm job, forward/relay end up children of bwrap's init, so the
+    # launcher's pkill -P (checkpoint USR1/USR2, HUP) reaches them too; the
+    # job's network must survive that. TERM still stops them.
+    if a.mode in ("forward", "relay"):
+        for s in (signal.SIGUSR1, signal.SIGUSR2, signal.SIGHUP):
+            signal.signal(s, signal.SIG_IGN)
     asyncio.run({"serve": serve, "forward": forward, "relay": relay,
                  "publish": publish}[a.mode](a))
 

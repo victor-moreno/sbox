@@ -147,7 +147,8 @@ def array_count(spec):
     body, pct, thr = spec.partition("%")
     throttle = None
     if pct:
-        if not thr.isdigit():
+        # %0 means "no limit" to Slurm: it would bypass the budget below
+        if not thr.isdigit() or int(thr) < 1:
             raise Refused("bad array throttle in %r" % spec)
         throttle = int(thr)
     idx = set()

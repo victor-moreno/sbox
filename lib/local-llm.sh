@@ -18,17 +18,24 @@ _local_models="$(curl -sf -m 5 "$LOCAL_LLM_BASE_URL/v1/models")" || {
 }
 
 # Take the served model id and its real context window from /v1/models, so a
-# model swap on the server needs no edit here (LOCAL_LLM_MODEL_ID overrides,
-# for a server that lists more than one).
-read -r _local_id _local_ctx <<<"$(printf '%s' "$_local_models" | python3 -c '
-import json, sys
-m = json.load(sys.stdin)["data"][0]
+# model swap on the server needs no edit here (LOCAL_LLM_MODEL_ID picks one,
+# for a server that lists more than one; its own max_model_len is used).
+# Captured first: "read <<<$(...) || exit" never exits, since read succeeds on
+# the empty line a failed python leaves, and claude started with no model.
+_local_out="$(printf '%s' "$_local_models" | LOCAL_LLM_MODEL_ID="${LOCAL_LLM_MODEL_ID:-}" python3 -c '
+import json, os, sys
+data = json.load(sys.stdin)["data"]
+want = os.environ["LOCAL_LLM_MODEL_ID"]
+m = next((d for d in data if d["id"] == want), None) if want else data[0]
+if m is None:
+    sys.exit("model %s not served (served: %s)" % (want, ", ".join(d["id"] for d in data)))
 print(m["id"], m.get("max_model_len", 200000))
-')" || {
+')" || _local_out=""
+read -r _local_id _local_ctx <<<"$_local_out"
+if [ -z "${_local_id:-}" ]; then
   echo "aicode: -local: could not read a model id from $LOCAL_LLM_BASE_URL/v1/models" >&2
   exit 1
-}
-if [ -n "${LOCAL_LLM_MODEL_ID:-}" ]; then _local_id="$LOCAL_LLM_MODEL_ID"; fi
+fi
 
 export ANTHROPIC_BASE_URL="$LOCAL_LLM_BASE_URL"
 export ANTHROPIC_AUTH_TOKEN="localhost"

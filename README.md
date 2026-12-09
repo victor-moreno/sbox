@@ -217,9 +217,11 @@ rw ../shared-results
 
 The project is writable from inside, so the coder could edit this file to
 grant itself more next time. It is used only after you approve it: at launch
-`aicode`/`sbox` show it and ask y/N, and remember the answer (a hash of path
-+ content in `~/.local/state/sbox/approved`, read-only in the sandbox) until
-the file changes. Without a terminal (the VS Code wrapper) an unapproved file
+`aicode`/`sbox` show the real paths it grants and ask y/N, and remember the
+answer (a hash of path + content + resolved targets in
+`~/.local/state/sbox/approved`, read-only in the sandbox) until the file
+changes or one of its paths resolves elsewhere (e.g. a folder swapped for a
+symlink). Without a terminal (the VS Code wrapper) an unapproved file
 is ignored with a warning. The file is parsed, never sourced.
 
 Paths can't be added to a running session: Seatbelt (macOS) fixes the policy

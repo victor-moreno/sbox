@@ -222,6 +222,22 @@ POLICY="$(mktemp /tmp/sbox-policy-XXXXXX)"
     fi
   done
 
+  # RO entries inside a writable one (RW, or a coder dir: ~/.claude/CLAUDE.md
+  # in ~/.claude) were writable through it: the last matching rule wins, so
+  # deny their writes after those allows
+  for p in "${RO[@]}"; do
+    [[ -e "$p" ]] || continue
+    for w in "${RW[@]}" "${CODER_RW_PATHS[@]}"; do
+      [[ "$p" == "${w%/}"/* ]] || continue
+      if [[ -d "$p" ]]; then
+        printf '(deny file-write* (subpath "%s"))\n' "$p"
+      else
+        printf '(deny file-write* (literal "%s"))\n' "$p"
+      fi
+      break
+    done
+  done
+
   # keychain access itself is granted via RW in paths.conf (~/Library/Keychains)
   echo "(allow mach-lookup (global-name \"com.apple.SecurityServer\"))"
 
@@ -282,7 +298,8 @@ _tunnel_config="${(P)_tunnel_var:-}"
 if [[ -n "$_tunnel_config" ]]; then
   _tunnel_host="${_tunnel_config%%=*}"
   _tunnel_url="${_tunnel_config#*=}"
-  if [[ "$(hostname)" == "$_tunnel_host" ]]; then
+  # -local wins over the tunnel, as on Linux: both set ANTHROPIC_BASE_URL
+  if [[ "$(hostname)" == "$_tunnel_host" && -z "${SBOX_LOCAL:-}" ]]; then
     _CODER_TUNNEL_URL="$_tunnel_url"
   fi
 fi
@@ -327,9 +344,10 @@ if [[ "$CODER" != "shell" ]]; then
   [[ -n "$_CODER_TUNNEL_URL" ]] && export ANTHROPIC_BASE_URL="$_CODER_TUNNEL_URL"
 
   # no exec: the EXIT trap must run afterwards to delete the policy temp file.
-  # Ctrl-C is the coder's to handle; ignoring it here keeps cleanup deferred
-  # until the coder itself exits.
-  trap '' INT TERM
+  # Ctrl-C is the coder's to handle; a no-op trap keeps cleanup deferred until
+  # the coder itself exits. Not '': an ignored signal stays ignored in every
+  # child (python, e.g. hermes, then never gets KeyboardInterrupt)
+  trap : INT TERM
   exec 2>&3 3>&-
   sandbox-exec -f "$POLICY" "$CODER_BIN" "$@"
   exit $?

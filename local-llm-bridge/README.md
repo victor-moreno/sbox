@@ -15,7 +15,8 @@ removed because the vLLM endpoint makes it unnecessary.
   problem comes from sbox or from the model.
 
 Override the endpoint with `LOCAL_LLM_BASE_URL`, or pin a model with
-`LOCAL_LLM_MODEL_ID` if the server lists more than one.
+`LOCAL_LLM_MODEL_ID` if the server lists more than one (launch stops if the
+server doesn't serve it).
 
 ## Gotchas found while testing
 
