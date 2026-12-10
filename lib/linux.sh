@@ -11,6 +11,11 @@ SBOX_ROOT="${SBOX_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd -P)}
 # system bwrap if any, else the copy shipped in lib/bin (conda-forge build:
 # needs only glibc >= 2.16 and libcap.so.2), so hosts without the package work
 BWRAP_BIN="$(command -v bwrap || echo "$SBOX_ROOT/lib/bin/bwrap")"
+# the shipped copy is x86_64/glibc only: say so instead of a cryptic exec error
+"$BWRAP_BIN" --version >/dev/null 2>&1 || {
+  echo "sbox: no usable bwrap: install bubblewrap (lib/bin/bwrap does not run on this host)" >&2
+  exit 1
+}
 
 # load user-editable whitelist
 # shellcheck disable=SC1091
