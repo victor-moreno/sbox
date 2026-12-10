@@ -240,6 +240,12 @@ Only launcher messages land there; the job's output goes where the user asked.
   ```
 - Whatever the config says, the launcher checks bwrap first and exits 97
   without running the payload.
+- Diskless nodes (`/` on rootfs, e.g. gemini) refuse bwrap's pivot_root: the
+  launcher detects that and re-roots onto a bind mount of `/` first, as
+  lib/linux.sh does for the session (tested on gemini g-c-1-4-03).
+- Slurm outside `/usr/bin` (gemini: `/opt/tgen/slurm/current/bin`): the
+  launcher adds the dir of the host's `sbatch` to the sandbox PATH, so the
+  shims bound over it are found.
 
 ## Implementation phases
 

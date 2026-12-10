@@ -536,6 +536,15 @@ _extra_path=""
 for _p in "${PATH_EXTRA[@]+"${PATH_EXTRA[@]}"}"; do
   _extra_path="${_extra_path}${_p}:"
 done
+# Slurm outside /usr/bin (e.g. /opt/tgen/slurm/current/bin on gemini): put its
+# dir on the sandbox PATH, or sbatch & co (the broker shims are bound over the
+# host paths below) are "command not found"
+if [ "${ENABLE_SLURM:-0}" != "0" ] && _sl="$(command -v sbatch)"; then
+  case "${_sl%/*}" in
+    /usr/local/bin|/usr/bin|/bin) ;;
+    *) _extra_path="${_extra_path}${_sl%/*}:" ;;
+  esac
+fi
 
 ENV_BASE=(
   HOME="$HOME"
