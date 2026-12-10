@@ -16,7 +16,7 @@ sbox [-ro PATH] [-rw PATH] [-netlearn]   sandboxed shell
 |---|---|
 | `-ro PATH` / `-rw PATH` | extra read-only / read-write path for this launch (repeatable) |
 | `-netlearn` | network filter in learn mode for this launch (already the default, `NET_FILTER=learn`): unknown hosts are allowed without asking and appended to `net-allow.conf` (tagged `# learned <date> <project>`); the launcher lists them before the next launch and after exit until the user confirms them. `!host` denials still apply; Slurm jobs still deny unknown hosts |
-| `-sl` | Slurm through the broker, jobs run sandboxed (Linux) |
+| `-sl` | Slurm through the broker, jobs run sandboxed (Linux). Already the default on hosts with `sbatch` unless `paths.conf` sets `ENABLE_SLURM=0` |
 | `-slurm-no-sandbox` | direct Slurm, jobs unsandboxed (user only, Linux) |
 | `-local` | use the model served at `localhost:8000` instead of the API |
 | `-docker` | docker via the colima VM that mounts only the project (macOS) |
@@ -160,7 +160,7 @@ Check `slurm=` in `$SBOX_STATUS`:
 
 | value | meaning |
 |---|---|
-| `0` | no Slurm. Ask the user to relaunch with `-sl` |
+| `0` | no Slurm: no `sbatch` on this host, or `ENABLE_SLURM=0` in `paths.conf`. Ask the user to relaunch with `-sl` |
 | `broker` | `sbatch` & co are shims to a broker outside; jobs run **inside bwrap** on the node. Everything below applies |
 | `1` | direct munge access, jobs run unsandboxed (user's explicit choice). Normal Slurm rules |
 

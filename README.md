@@ -20,7 +20,8 @@ aicode agy           # Antigravity CLI in a sandbox (needs CODER_RW_AGY: ~/.gemi
 aicode codex         # Codex CLI in a sandbox (its own sandbox is turned off)
 aicode <any-cmd>     # any command on PATH or in homebrew
 claude -sl -c        # slurm via the broker for this launch (Linux): jobs run
-                     # sandboxed, see SLURM.md; other args go to claude
+                     # sandboxed, see SLURM.md; other args go to claude. Already
+                     # the default on hosts with sbatch (ENABLE_SLURM unset)
 claude -slurm-no-sandbox  # direct slurm/munge access (unsandboxed jobs,
                      # advisory network filter); both override ENABLE_SLURM
 claude -local        # use a model served at localhost:8000 instead of the
@@ -313,7 +314,8 @@ by hand:
 
 ## Slurm (Linux)
 
-`claude -sl` (or `ENABLE_SLURM=broker` in paths.conf) gives the sandbox
+On by default where `sbatch` is on PATH (`ENABLE_SLURM` unset in paths.conf;
+`ENABLE_SLURM=0` turns it off). `claude -sl` (or `ENABLE_SLURM=broker`) gives the sandbox
 `sbatch`, `squeue`, `scancel`, ... without giving it munge: the commands are
 shims that talk to a broker running outside the sandbox (`lib/slurmproxy.py`).
 The broker checks each submission against an allowlist of sbatch options and

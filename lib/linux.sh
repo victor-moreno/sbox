@@ -33,8 +33,11 @@ while IFS= read -r _p; do [ -n "$_p" ] && RW+=("$_p"); done <<< "${SBOX_RW:-}"
 NET_FILTER="${NET_FILTER:-learn}"
 NET_LEARN=0
 [ "$NET_FILTER" = learn ] && { NET_FILTER=1; NET_LEARN=1; }
-# missing in paths.conf = no slurm (it used to mean direct munge access)
-ENABLE_SLURM="${ENABLE_SLURM:-0}"
+# missing in paths.conf = broker (sandboxed jobs, as -sl) on hosts with sbatch,
+# off elsewhere; ENABLE_SLURM=0 in paths.conf still turns it off
+if [ -z "${ENABLE_SLURM:-}" ]; then
+  command -v sbatch >/dev/null && ENABLE_SLURM=broker || ENABLE_SLURM=0
+fi
 # direct mode hands the sandbox munge: say so on every launch
 if [ "${ENABLE_SLURM:-0}" = "1" ]; then
   echo "aicode: slurm WITHOUT sandbox (-slurm-no-sandbox / ENABLE_SLURM=1): jobs run unsandboxed with your full access; use -sl for sandboxed jobs" >&2

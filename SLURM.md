@@ -151,7 +151,8 @@ Job layout vs interactive layout:
 
 - Refactor the bwrap arg building into a function used for both layouts, so
   interactive and job layouts can't drift apart.
-- `ENABLE_SLURM` values: `0` off, `1` direct, `broker`;
+- `ENABLE_SLURM` values: `0` off, `1` direct, `broker`; unset = `broker` if
+  `sbatch` is on PATH, else `0` (default since 2026-12-10);
   `aicode -sl` sets `SBOX_SLURM=broker`, `-slurm-no-sandbox` sets `1`. `sbox` (shell) uses paths.conf.
 - Broker mode:
   - no `/run/munge`, no `/run/slurm/conf` binds;
@@ -167,7 +168,7 @@ Job layout vs interactive layout:
 ### 5. Config (`paths.conf`, RO inside the sandbox)
 
 ```bash
-ENABLE_SLURM=0            # 0 | 1 (direct, current) | broker
+#ENABLE_SLURM=           # 0 | 1 (direct) | broker; unset = broker where sbatch exists
 SLURM_MAX_RUNNING=20      # concurrency budget: jobs + array tasks, all sbox sessions of this user
 SLURM_EXCLUDE=""          # nodes without usable bwrap (Slurm hostlist), added as --exclude
 SLURM_CONSTRAINT=""       # node feature, if the admins tag bwrap nodes; ANDed with the user's -C

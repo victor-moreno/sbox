@@ -20,7 +20,8 @@ fi
 
 # -sl (any position): slurm through the broker for this launch (jobs run
 # sandboxed, see SLURM.md); -slurm-no-sandbox: direct slurm/munge access, as
-# before the broker (jobs run unsandboxed). Both override ENABLE_SLURM in paths.conf.
+# before the broker (jobs run unsandboxed). Both override ENABLE_SLURM in paths.conf;
+# with it unset, broker is already the default where sbatch exists (lib/linux.sh).
 # -local (any position): run claude against a model served on localhost.
 # -docker (any position, macOS): docker via a colima VM that mounts only the
 # project (see lib/macos.sh).
