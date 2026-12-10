@@ -407,6 +407,8 @@ sandbox method:
           (on diskless nodes whose / is the initial ramfs, "rootfs", bwrap
           runs after re-rooting onto a bind mount of /: plain bwrap fails
           there with "pivot_root: Invalid argument")
+          bwrap is taken from PATH, else from lib/bin/bwrap (a copy shipped
+          with sbox for hosts without the package; x86_64)
   macos:  sandbox-exec; writes are allowlisted everywhere (project, paths.conf
           RW, temp dirs), so /usr/local, /Applications, /Volumes stay
           read-only or hidden; Apple Events are denied (no osascript

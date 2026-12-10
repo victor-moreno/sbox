@@ -1,0 +1,4 @@
+bwrap: bubblewrap 0.13.1, conda-forge build (linux-64, haf0a511_0), copied
+unchanged. Used by lib/linux.sh only when the host has no bwrap in PATH.
+Needs glibc >= 2.16 and libcap.so.2 from the system. x86_64 only.
+License: LGPL-2.0-or-later, source at https://github.com/containers/bubblewrap

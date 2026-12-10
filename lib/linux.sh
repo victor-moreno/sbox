@@ -8,6 +8,10 @@ CODER="$1"; shift
 SANDBOX_DIR="$(pwd -P)"
 SBOX_ROOT="${SBOX_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd -P)}"
 
+# system bwrap if any, else the copy shipped in lib/bin (conda-forge build:
+# needs only glibc >= 2.16 and libcap.so.2), so hosts without the package work
+BWRAP_BIN="$(command -v bwrap || echo "$SBOX_ROOT/lib/bin/bwrap")"
+
 # load user-editable whitelist
 # shellcheck disable=SC1091
 . "$SBOX_ROOT/paths.conf"
@@ -596,7 +600,7 @@ if [ "${ENABLE_SLURM:-0}" = "broker" ]; then
     --exclude "${SLURM_EXCLUDE:-}" --constraint "${SLURM_CONSTRAINT:-}"
     --max-running "${SLURM_MAX_RUNNING:-20}"
     --watch-pid $$ --cleanup "$SLURMDIR")
-  _bw="$(command -v bwrap)" && _sl_args+=(--bwrap "$_bw")
+  _sl_args+=(--bwrap "$BWRAP_BIN")
   [ "${ENABLE_GPU:-1}" = "1" ] && _sl_args+=(--gpu)
   # netproxy also serves --publish (SLURM_PUBLISH_PORTS, inbound to one job port)
   _sl_args+=(--netproxy "$SBOX_ROOT/lib/netproxy.py" --publish-ports "${SLURM_PUBLISH_PORTS:-}")
@@ -656,11 +660,11 @@ ENV_BASE+=(SBOX_GUIDE=/run/sbox/GUIDE.md SBOX_STATUS=/run/sbox/status)
 # first re-root onto a bind mount of / in a private user+mount namespace (the
 # switch_root trick: chdir, move onto /, chroot .), then let bwrap map our real
 # uid/gid back in its own nested user namespace.
-BWRAP=(bwrap)
+BWRAP=("$BWRAP_BIN")
 if [ "$(findmnt -n -o FSTYPE /)" = rootfs ]; then
   BWRAP=(unshare -r -m --propagation private bash -c \
     'mount --rbind / "$1" && cd "$1" && mount --move . / && exec chroot . "${@:2}"' \
-    _ "$SBOX_ROOT" bwrap --unshare-user --uid "$(id -u)" --gid "$(id -g)")
+    _ "$SBOX_ROOT" "$BWRAP_BIN" --unshare-user --uid "$(id -u)" --gid "$(id -g)")
 fi
 if [ "$CODER" != "shell" ]; then
   # Write a wrapper script to avoid injecting CODER into bash -c string
