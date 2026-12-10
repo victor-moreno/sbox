@@ -651,6 +651,17 @@ BWRAP_BASE+=(
 ENV_BASE+=(SBOX_GUIDE=/run/sbox/GUIDE.md SBOX_STATUS=/run/sbox/status)
 
 # ── exec ─────────────────────────────────────────────────────────────────────
+# Diskless nodes boot with / on the initial ramfs ("rootfs"), where the kernel
+# refuses pivot_root and bwrap dies with "pivot_root: Invalid argument". There,
+# first re-root onto a bind mount of / in a private user+mount namespace (the
+# switch_root trick: chdir, move onto /, chroot .), then let bwrap map our real
+# uid/gid back in its own nested user namespace.
+BWRAP=(bwrap)
+if [ "$(findmnt -n -o FSTYPE /)" = rootfs ]; then
+  BWRAP=(unshare -r -m --propagation private bash -c \
+    'mount --rbind / "$1" && cd "$1" && mount --move . / && exec chroot . "${@:2}"' \
+    _ "$SBOX_ROOT" bwrap --unshare-user --uid "$(id -u)" --gid "$(id -g)")
+fi
 if [ "$CODER" != "shell" ]; then
   # Write a wrapper script to avoid injecting CODER into bash -c string
   WRAPPER="$(mktemp /tmp/sbox-wrap-XXXXXX)"
@@ -667,9 +678,9 @@ WRAPEOF
 
   # /tmp is a fresh tmpfs inside the sandbox, so the wrapper must be bound in
   BWRAP_BASE+=(--ro-bind "$WRAPPER" /tmp/sandbox-wrap)
-  exec bwrap "${BWRAP_BASE[@]}" /usr/bin/env -i "${ENV_BASE[@]}" \
+  exec "${BWRAP[@]}" "${BWRAP_BASE[@]}" /usr/bin/env -i "${ENV_BASE[@]}" \
     /tmp/sandbox-wrap "$@"
 fi
 
-exec bwrap "${BWRAP_BASE[@]}" /usr/bin/env -i "${ENV_BASE[@]}" \
+exec "${BWRAP[@]}" "${BWRAP_BASE[@]}" /usr/bin/env -i "${ENV_BASE[@]}" \
   /usr/bin/bash --rcfile /tmp/sandbox-rc

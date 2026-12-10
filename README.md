@@ -404,6 +404,9 @@ gives the sandbox a docker daemon that only sees the project folder.
 ```
 sandbox method:
   linux:  bwrap (bubblewrap)
+          (on diskless nodes whose / is the initial ramfs, "rootfs", bwrap
+          runs after re-rooting onto a bind mount of /: plain bwrap fails
+          there with "pivot_root: Invalid argument")
   macos:  sandbox-exec; writes are allowlisted everywhere (project, paths.conf
           RW, temp dirs), so /usr/local, /Applications, /Volumes stay
           read-only or hidden; Apple Events are denied (no osascript
