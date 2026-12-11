@@ -29,6 +29,14 @@ _sbox_resolve() {
   python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$p"
 }
 
+# path -> absolute, links kept (the name the user knows it by)
+_sbox_abs() {
+  local p="$1"
+  [[ "$p" == "~" || "$p" == "~/"* ]] && p="$HOME${p:1}"
+  [[ "$p" == /* ]] || p="$(pwd -P)/$p"
+  printf '%s' "$p"
+}
+
 # mode (ro|rw), path
 _sbox_add_path() {
   local p
@@ -36,6 +44,8 @@ _sbox_add_path() {
     echo "sbox: $1 $2: no such path, skipped" >&2
     return 0
   fi
+  # the name as given, for lib/linux.sh to recreate its links
+  SBOX_LINKS+="$(_sbox_abs "$2")"$'\n'
   if [[ "$1" == ro ]]; then
     SBOX_RO+="$p"$'\n'
   else
@@ -45,12 +55,12 @@ _sbox_add_path() {
 
 # args: mode path pairs from the command line (-ro/-rw without the dash)
 sbox_extra_paths() {
-  SBOX_RO="" SBOX_RW=""
+  SBOX_RO="" SBOX_RW="" SBOX_LINKS=""
   while [ $# -ge 2 ]; do _sbox_add_path "$1" "$2"; shift 2; done
 
   # physical path, as the sandbox's SANDBOX_DIR: approvals don't depend on
   # which symlinked path the project was opened through
-  local dir conf content granted hash ans mode path p
+  local dir conf content granted links hash ans mode path p
   dir="$(pwd -P)"
   conf="$dir/.paths.local.conf"
   if [[ -f "$conf" ]]; then
@@ -59,7 +69,7 @@ sbox_extra_paths() {
     # resolve before hashing: the approval covers where the paths point now,
     # so an approved "rw ./data" swapped for a symlink to ~/.ssh from inside
     # the (writable) project asks again instead of granting ~/.ssh silently
-    granted=""
+    granted="" links=""
     while read -r mode path; do
       # parsed, not sourced: drop one pair of surrounding quotes a user may
       # add out of shell habit, or '/abs' would be taken as relative
@@ -71,6 +81,7 @@ sbox_extra_paths() {
         ro|rw)
           if p="$(_sbox_resolve "$path")"; then
             granted+="$mode $p"$'\n'
+            links+="$(_sbox_abs "$path")"$'\n'
           else
             echo "sbox: $mode $path: no such path, skipped" >&2
           fi ;;
@@ -87,11 +98,11 @@ sbox_extra_paths() {
         if [[ "$ans" == [yY]* ]]; then
           : > "$SBOX_APPROVED/$hash"
         else
-          granted=""
+          granted="" links=""
         fi
       else
         echo "sbox: ignoring $conf: new or changed, launch from a terminal to approve it" >&2
-        granted=""
+        granted="" links=""
       fi
     fi
     while read -r mode p; do
@@ -100,6 +111,7 @@ sbox_extra_paths() {
         rw) SBOX_RW+="$p"$'\n' ;;
       esac
     done <<< "$granted"
+    SBOX_LINKS+="$links"
   fi
-  export SBOX_RO SBOX_RW
+  export SBOX_RO SBOX_RW SBOX_LINKS
 }

@@ -91,6 +91,10 @@ around the sandbox: it fails, and it costs the user's trust.
   `RO`. Ask for `RW` if you really need to write there.
 - Symlinks in the project that point outside resolve only if the target is
   bound.
+- Linux: a granted path reached through host symlinks (e.g. `/shared/projects`
+  -> `/mnt/hydra/...` -> `/mnt/nas-0/hydra/...`) works by both names: the links
+  are recreated, but only the granted subfolders exist behind them, so
+  siblings (another `/shared/projects/X`) are missing until granted.
 - Python with uv: use a project `.venv` (`uv venv`, `uv add`, `uv sync`,
   `uv run`); the cache `~/.cache/uv` is shared if `~/.cache` is RW. If
   `~/.local` is RO, `uv python install`, `uv tool install` and `uv self

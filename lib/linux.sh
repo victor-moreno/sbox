@@ -23,6 +23,48 @@ BWRAP_BIN="$(command -v bwrap || echo "$SBOX_ROOT/lib/bin/bwrap")"
 # per-launch extras from aicode/sbox: -ro/-rw, .paths.local.conf (lib/extra-paths.sh)
 while IFS= read -r _p; do [ -n "$_p" ] && RO+=("$_p"); done <<< "${SBOX_RO:-}"
 while IFS= read -r _p; do [ -n "$_p" ] && RW+=("$_p"); done <<< "${SBOX_RW:-}"
+
+# ── symlinked paths (/shared/projects -> /mnt/hydra/... -> /mnt/nas-0/...) ───
+# bwrap binds a path at its literal name and makes its parents plain dirs, so
+# the host links never exist inside: whatever reaches the data by another name
+# (the real path, or a -rw path that extra-paths.sh already resolved) fails.
+# So every entry is bound at its real path, and the links along the way are
+# recreated (LINK_ARGS, first in bwrap_fs). A link grants nothing by itself:
+# only the bound targets are reachable through it.
+LINK_ARGS=()
+declare -A _LINK_SEEN=()
+_link_chain() {
+  local cur="" seg next t
+  local -a segs
+  IFS='/' read -ra segs <<< "$1"
+  for seg in "${segs[@]}"; do
+    [ -z "$seg" ] && continue
+    next="$cur/$seg"
+    if [ -L "$next" ]; then
+      if [ -z "${_LINK_SEEN[$next]+x}" ]; then
+        _LINK_SEEN[$next]=1
+        t="$(readlink "$next")"
+        LINK_ARGS+=(--symlink "$t" "$next")
+        # the target may itself go through links (/mnt/hydra here)
+        case "$t" in /*) _link_chain "$t" ;; *) _link_chain "$cur/$t" ;; esac
+      fi
+      next="$(readlink -f "$next")"
+    fi
+    cur="$next"
+  done
+}
+for _i in "${!RO[@]}"; do
+  [ -e "${RO[$_i]}" ] || continue
+  _link_chain "${RO[$_i]}"; RO[$_i]="$(readlink -f "${RO[$_i]}")"
+done
+for _i in "${!RW[@]}"; do
+  [ -e "${RW[$_i]}" ] || continue
+  _link_chain "${RW[$_i]}"; RW[$_i]="$(readlink -f "${RW[$_i]}")"
+done
+# the names -ro/-rw/.paths.local.conf were given by (SBOX_RO/RW hold real paths)
+while IFS= read -r _p; do [ -n "$_p" ] && _link_chain "$_p"; done <<< "${SBOX_LINKS:-}"
+# the project opened through a link (cd /shared/projects/X)
+[ "$(readlink -f "$PWD")" = "$SANDBOX_DIR" ] && _link_chain "$PWD"
 # `aicode <coder> -sl` sets SBOX_SLURM=broker, `-slurm-no-sandbox` SBOX_SLURM=1
 # (direct munge); either wins over paths.conf's value
 [ -n "${SBOX_SLURM:-}" ] && ENABLE_SLURM="$SBOX_SLURM"
@@ -356,6 +398,8 @@ rm -f "$RC_FILE"
 bwrap_fs() {
   FS=(
     --tmpfs /
+    # links first: in the tmpfs, so a later bind over a parent just hides them
+    "${LINK_ARGS[@]+"${LINK_ARGS[@]}"}"
     "${DIR_CHAIN[@]}"
     --ro-bind /usr /usr
     --ro-bind /etc /etc
