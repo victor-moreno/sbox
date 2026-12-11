@@ -646,12 +646,6 @@ if [ "${ENABLE_SLURM:-0}" = "broker" ]; then
   SLURMDIR="$(mktemp -d /tmp/sbox-slurm-XXXXXX)"
   mkdir "$SLURMDIR/sock" "$SLURMDIR/launch"
   bwrap_fs job
-  # $_state read-only as in the session below, or a job could rewrite the
-  # ledger, plant symlinks in the logs (slurmstepd opens them on the host) or
-  # approve .paths.local.conf edits when paths.conf makes ~/.local RW
-  printf '%s\0' --unshare-pid --unshare-net --new-session --die-with-parent \
-    "${FS[@]}" --tmpfs /run "${PROJECT_TAIL[@]}" \
-    --ro-bind-try "$_state" "$_state" > "$SLURMDIR/layout"
   # no coder or terminal vars: jobs have no agent; proxy vars only with SLURM_NET below
   _job_env=(SBOX_JOB=1)
   for _e in "${ENV_BASE[@]}"; do
@@ -672,6 +666,35 @@ if [ "${ENABLE_SLURM:-0}" = "broker" ]; then
     for _h in "${NET_ALLOW[@]+"${NET_ALLOW[@]}"}"; do _nargs+=(--allow="$_h"); done
     printf '%s\0' "${_nargs[@]}" > "$SLURMDIR/netargs"
   fi
+  # Telegram from jobs (~/.claude/hooks/telegram-send.sh): the hooks dir and
+  # .env read-only, nothing else of ~/.claude. The Linux sender relays over
+  # ssh, so with job network SSH_DIR comes too, with a config like the
+  # session's: the node's netproxy is the only way out (and the resolver).
+  # Kept in $_state (shared home, RO in jobs): fds of this shell don't reach
+  # a compute node.
+  _job_extra=()
+  for _p in "$HOME/.claude/hooks" "$HOME/.claude/.env"; do
+    [ -e "$_p" ] && _job_extra+=(--ro-bind-try "$_p" "$_p")
+  done
+  if [ "$_job_net" = 1 ] && [ "${#SSH_BWRAP[@]}" -gt 0 ]; then
+    mkdir -p "$_state/slurm/ssh"
+    # ssh rejects a group- or world-writable config
+    ( umask 077
+      { [ -f "$SSH_DIR/config" ] && printf 'Include %s/config\n' "$SSH_DIR"
+        # the node's python (SBOX_PYTHON, set by the launcher) runs netproxy
+        printf 'Host *\n  ProxyCommand "${SBOX_PYTHON:-python3}" /run/sbox-netproxy.py connect --unix /run/sbox-net/proxy.sock %%h %%p\n'
+      } > "$_state/slurm/ssh/config"
+      : > "$_state/slurm/ssh/empty" )
+    _job_extra+=(--ro-bind-try "$SSH_DIR" "$SSH_DIR"
+      --ro-bind-try "$_state/slurm/ssh/config" "$HOME/.ssh/config"
+      --ro-bind-try "$_state/slurm/ssh/empty" /etc/ssh/ssh_config)
+  fi
+  # $_state read-only as in the session below, or a job could rewrite the
+  # ledger, plant symlinks in the logs (slurmstepd opens them on the host) or
+  # approve .paths.local.conf edits when paths.conf makes ~/.local RW
+  printf '%s\0' --unshare-pid --unshare-net --new-session --die-with-parent \
+    "${FS[@]}" --tmpfs /run "${_job_extra[@]+"${_job_extra[@]}"}" "${PROJECT_TAIL[@]}" \
+    --ro-bind-try "$_state" "$_state" > "$SLURMDIR/layout"
   printf '%s\0' "${_job_env[@]}" > "$SLURMDIR/env"
   _sl_args=(serve --unix "$SLURMDIR/sock/sock" --layout "$SLURMDIR/layout" --env "$SLURMDIR/env"
     --inner "$SBOX_ROOT/lib/slurm-inner.sh" --project "$SANDBOX_DIR" --logdir "$_logdir"

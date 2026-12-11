@@ -199,8 +199,12 @@ Check `slurm=` in `$SBOX_STATUS`:
 ### Inside a job
 
 - Same paths as the interactive sandbox (project RW, paths.conf binds,
-  `NODE_RO/NODE_RW` if the node has them), no ssh, and no `~/.claude`:
-  `claude -p` can't log in inside a job.
+  `NODE_RO/NODE_RW` if the node has them), and no `~/.claude` except
+  `~/.claude/hooks` and `~/.claude/.env` (read-only, for
+  `~/.claude/hooks/telegram-send.sh`): `claude -p` can't log in inside a job.
+- ssh: with job network, `SSH_DIR` read-only and a generated `~/.ssh/config`
+  through the job's netproxy, as in the session; the host:22 must be in
+  `NET_ALLOW` (jobs can't ask).
 - `$HOME` is a tmpfs; `/tmp` is a per-job dir on the node's disk.
 - Env: `PATH`, `HOME`, `USER`, `LANG`, `TMPDIR=/tmp`, `SANDBOX_DIR`, conda
   vars, `SLURM_*`, `CUDA_VISIBLE_DEVICES`, `SBOX_JOB=1`,

@@ -139,8 +139,8 @@ Job layout vs interactive layout:
 |---|---|---|
 | system RO, paths.conf RO/RW, `-ro`/`-rw`/`.paths.local.conf`, conda, project RW | yes | same, and only the paths that existed at launch (`-try` variants, a node may lack some; project must exist) |
 | `~/.local/state/sbox` (ledger, logs, path approvals) | RO | RO (even if paths.conf makes `~/.local` RW) |
-| `~/.claude*`, per-project coder isolation | yes | **no** (jobs get no agent credentials) |
-| `SSH_DIR`, generated `~/.ssh/config` | if set | **no** (no network in jobs) |
+| `~/.claude*`, per-project coder isolation | yes | **no** (jobs get no agent credentials); only `~/.claude/hooks` and `~/.claude/.env` RO, for Telegram notifications |
+| `SSH_DIR`, generated `~/.ssh/config` | if set | if set and job network: `SSH_DIR` RO, config in `~/.local/state/sbox/slurm/ssh/` with the job netproxy `ProxyCommand` (`$SBOX_PYTHON`) |
 | network | netproxy via unix socket | with `SLURM_NET=1` (default) and `NET_FILTER=1`: own netproxy on the node, same allowlist, no dialog (unknown hosts denied); else none. `--unshare-net` either way |
 | `/tmp` | tmpfs | per-job dir on node disk |
 | `/dev` | minimal + `/dev/fd` links + tty/pts; GPU binds if `ENABLE_GPU=1` and the host has GPUs | same without tty/pts; GPU binds decided on the node at run time |
