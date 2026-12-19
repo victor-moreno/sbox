@@ -136,7 +136,8 @@ when `net_filter=1` in `$SBOX_STATUS`.
 
 ## ssh and git over ssh (Linux)
 
-- Only if `SSH_DIR` is set (`ssh=` in `$SBOX_STATUS`). Keys, config and
+- Only if `SSH_DIR` (or the per-coder `SSH_DIR_<CODER>`, e.g. `SSH_DIR_AGY`)
+  is set (`ssh=` in `$SBOX_STATUS` shows the dir in use). Keys, config and
   `known_hosts` are read-only: you can use the key, not add host keys.
   Unknown host keys fail: ask the user to connect once outside.
 - ssh goes through the proxy (generated `ProxyCommand`), so `host:22` must be
@@ -301,7 +302,7 @@ to do; they'll relaunch, and `claude -c` keeps the conversation.
 | more concurrent jobs | raise `SLURM_MAX_RUNNING` in `paths.conf` |
 | a node excluded / bwrap failing (exit 97) | add it to `SLURM_EXCLUDE` |
 | GPUs in the interactive session | `ENABLE_GPU=1` in `paths.conf`, on a host with GPUs |
-| ssh | `SSH_DIR=<dir with key, config, known_hosts>` in `paths.conf` |
+| ssh | `SSH_DIR=<dir with key, config, known_hosts>` in `paths.conf` (`SSH_DIR_<CODER>` for one coder) |
 | docker (macOS) | relaunch with `-docker` |
 | something the broker refuses (srun, MPI, `--export`) | rethink the job first. Last resort: the user's own unsandboxed `-slurm-no-sandbox` mode; it's their call, don't push it |
 

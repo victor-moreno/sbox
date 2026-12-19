@@ -309,6 +309,10 @@ fi
 # there win, then adds a global ProxyCommand: with --unshare-net the proxy is
 # the only way out, and it is also the only resolver (the private namespace
 # has no DNS). Without the filter, or in slurm mode, connections are direct.
+# SSH_DIR_<CODER> (e.g. SSH_DIR_AGY) overrides SSH_DIR for that coder, so each
+# coder can carry its own key; the slurm job binds below reuse SSH_DIR.
+_ssh_var="SSH_DIR_$(printf '%s' "$CODER" | tr '[:lower:]' '[:upper:]')"
+[ -n "${!_ssh_var:-}" ] && SSH_DIR="${!_ssh_var}"
 SSH_BWRAP=()
 if [ -n "${SSH_DIR:-}" ] && [ -d "$SSH_DIR" ]; then
   SSH_TMP="$(mktemp -d /tmp/sbox-ssh-XXXXXX)"

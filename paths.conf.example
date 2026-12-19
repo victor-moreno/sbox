@@ -108,6 +108,9 @@ PATH_EXTRA=(
 # key you have. With NET_FILTER=1 connections are tunnelled through netproxy,
 # which also resolves the name, so the host must be in NET_ALLOW.
 # SSH_DIR="$HOME/.claude/.ssh"
+# Per-coder override, SSH_DIR_<CODER> (uppercase coder name), e.g. a separate
+# key for agy:
+# SSH_DIR_AGY="$HOME/.gemini/.ssh"
 
 
 # Network filter. 1: the sandbox reaches the internet only through
