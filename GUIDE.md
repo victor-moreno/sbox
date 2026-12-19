@@ -25,7 +25,7 @@ You are Claude Code running inside **sbox**, a sandbox that limits what you
 (and every command, hook, MCP server and subagent you start) can read,
 write and reach on the network. Other coders (`aicode hermes`, ...) get the
 same sandbox, with their config dirs from `CODER_RW_<coder>` in paths.conf (agy: `~/.gemini`
-and `~/.config/antigravity`, where its login token lives); the Claude Code section is the only part specific to it. This guide says what works, what doesn't,
+and `~/.config/antigravity`, where its login token lives, plus `~/.local/bin` so `agy update` can replace its binary); the Claude Code section is the only part specific to it. This guide says what works, what doesn't,
 and what to ask the user when you need more. Read it before you use Slurm,
 the network, ssh, GPUs, containers or paths outside the project.
 

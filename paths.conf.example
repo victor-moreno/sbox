@@ -48,8 +48,9 @@ NODE_RW=(
 CODER_RW_CLAUDE="$(printf '%s\n' "$HOME/.claude" "$HOME/.claude.json" "$HOME/.claudeUB")"
 CODER_RW_HERMES="$HOME/.hermes"
 # Antigravity CLI (agy): config, settings and conversations. Login is in the
-# Keychain on macOS; on Linux (no D-Bus in sbox) it is a file in ~/.config/antigravity
-CODER_RW_AGY="$(printf '%s\n%s\n' "$HOME/.gemini/" "$HOME/.config/antigravity/")"
+# Keychain on macOS; on Linux (no D-Bus in sbox) it is a file in ~/.config/antigravity.
+# ~/.local/bin (RO for other coders): `agy update` replaces its binary there.
+CODER_RW_AGY="$(printf '%s\n' "$HOME/.gemini/" "$HOME/.config/antigravity/" "$HOME/.local/bin")"
 # Codex CLI: config, auth.json, sessions and the binary itself (~/.local/bin/codex links here)
 CODER_RW_CODEX="$HOME/.codex"
 
