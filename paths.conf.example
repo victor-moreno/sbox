@@ -163,5 +163,6 @@ NET_ALLOW=(
   # antigravity (agy): Google login and model APIs
   "accounts.google.com" "*.googleapis.com"
   # codex: ChatGPT login and OpenAI APIs
-  "auth.openai.com" "api.openai.com" "chatgpt.com" "*.chatgpt.com"
+  # (*.oaiusercontent.com: file/image storage, one host per Azure region)
+  "*.openai.com" "chatgpt.com" "*.chatgpt.com" "*.oaiusercontent.com"
 )
