@@ -113,6 +113,17 @@ PATH_EXTRA=(
 # key for agy:
 # SSH_DIR_AGY="$HOME/.gemini/.ssh"
 
+# Upstream SOCKS5 tunnel (Linux, NET_FILTER=1) for sites this host's network
+# blocks: netproxy connects to NET_SOCKS_HOSTS (every host, if empty) through
+# NET_SOCKS on the host's loopback, with remote DNS (like socks5h://). The
+# allowlist still applies. NET_SOCKS_SSH names an ssh host (host's own
+# ~/.ssh/config): if nothing listens on NET_SOCKS, sbox runs
+# ssh -N -D NET_SOCKS <host> and stops it when the session ends. Both take a
+# per-coder form, NET_SOCKS_<CODER> / NET_SOCKS_SSH_<CODER>. Not in slurm jobs.
+# NET_SOCKS_CODEX="127.0.0.1:1080"
+# NET_SOCKS_SSH_CODEX="mminiICO"
+# NET_SOCKS_HOSTS=("*.openai.com" "chatgpt.com" "*.chatgpt.com")
+
 
 # Network filter. 1: the sandbox reaches the internet only through
 # lib/netproxy.py (HTTP(S)_PROXY), which allows the hosts below and asks

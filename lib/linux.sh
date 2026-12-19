@@ -255,6 +255,38 @@ if [ "${NET_FILTER:-1}" = "1" ]; then
   for _h in "${NET_ALLOW[@]+"${NET_ALLOW[@]}"}"; do _net_args+=(--allow="$_h"); done
   # session only: slurm jobs keep denying unknown hosts (_nargs below)
   [ "$NET_LEARN" = 1 ] && _net_args+=(--learn)
+  # NET_SOCKS[_<CODER>]: netproxy reaches NET_SOCKS_HOSTS (all, if empty)
+  # through a SOCKS5 tunnel on the host, for sites the local network blocks.
+  # NET_SOCKS_SSH[_<CODER>] names an ssh host: if nothing listens on the port
+  # yet, start ssh -D there and stop it when this session ends (an already
+  # running tunnel is reused and left alone). Not for slurm jobs: the tunnel
+  # is on this host's loopback.
+  _cu="$(printf '%s' "$CODER" | tr '[:lower:]' '[:upper:]')"
+  _v="NET_SOCKS_$_cu"; NET_SOCKS="${!_v:-${NET_SOCKS:-}}"
+  _v="NET_SOCKS_SSH_$_cu"; NET_SOCKS_SSH="${!_v:-${NET_SOCKS_SSH:-}}"
+  if [ -n "$NET_SOCKS" ]; then
+    _sh="${NET_SOCKS%:*}" _sp="${NET_SOCKS##*:}"
+    if [ -n "$NET_SOCKS_SSH" ] && ! (exec 3<>"/dev/tcp/$_sh/$_sp") 2>/dev/null; then
+      ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+        -D "$_sh:$_sp" "$NET_SOCKS_SSH" </dev/null >/dev/null 2>>"$_netlog" &
+      _ssh_pid=$!
+      for _i in $(seq 100); do
+        (exec 3<>"/dev/tcp/$_sh/$_sp") 2>/dev/null && break
+        kill -0 "$_ssh_pid" 2>/dev/null || break
+        sleep 0.1
+      done
+      if (exec 3<>"/dev/tcp/$_sh/$_sp") 2>/dev/null; then
+        # this shell execs bwrap (same pid): when that ends, stop the tunnel
+        ( while kill -0 $$ 2>/dev/null; do sleep 2; done; kill "$_ssh_pid" 2>/dev/null ) \
+          </dev/null >/dev/null 2>&1 &
+      else
+        kill "$_ssh_pid" 2>/dev/null
+        echo "aicode: ssh -D $NET_SOCKS $NET_SOCKS_SSH failed, see $_netlog" >&2
+      fi
+    fi
+    _net_args+=(--socks "$NET_SOCKS")
+    for _h in "${NET_SOCKS_HOSTS[@]+"${NET_SOCKS_HOSTS[@]}"}"; do _net_args+=(--socks-host="$_h"); done
+  fi
   if [ "${ENABLE_SLURM:-0}" = "1" ]; then
     echo "aicode: slurm without sandbox, network filter is advisory only (direct connections not blocked)" >&2
     python3 "$SBOX_ROOT/lib/netproxy.py" "${_net_args[@]}" --port-file "$NETDIR/port" \
@@ -741,6 +773,7 @@ paths_conf=$SBOX_ROOT/paths.conf
 net_allow_file=$SBOX_ROOT/net-allow.conf
 net_filter=${NET_FILTER:-1}
 net_learn=$NET_LEARN
+net_socks=${NET_SOCKS:-}${NET_SOCKS:+ ${NET_SOCKS_HOSTS[*]:-all}}
 slurm=${ENABLE_SLURM:-0}
 slurm_net=$([ "${_job_net:-0}" = 1 ] && echo 1 || echo 0)
 slurm_max_running=${SLURM_MAX_RUNNING:-20}

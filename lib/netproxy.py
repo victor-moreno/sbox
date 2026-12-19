@@ -328,10 +328,39 @@ def reply(writer, status, body=""):
     writer.close()
 
 
+async def open_socks(socks, host, port):
+    # SOCKS5, no auth, name resolved by the far end (like socks5h://): for
+    # hosts the local network blocks, reached through e.g. an ssh -D tunnel
+    sh, sp = split_hostport(socks, 1080)
+    r, w = await asyncio.open_connection(sh, sp)
+    try:
+        w.write(b"\x05\x01\x00")
+        if await r.readexactly(2) != b"\x05\x00":
+            raise OSError("socks %s: no-auth refused" % socks)
+        h = host.strip("[]").encode()
+        w.write(b"\x05\x01\x00\x03" + bytes([len(h)]) + h + port.to_bytes(2, "big"))
+        rep = await r.readexactly(4)
+        if rep[1] != 0:
+            raise OSError("socks %s: reply %d" % (socks, rep[1]))
+        n = {1: 4, 4: 16}.get(rep[3]) or (await r.readexactly(1))[0]
+        await r.readexactly(n + 2)
+    except (OSError, asyncio.IncompleteReadError) as e:
+        w.close()
+        raise OSError(str(e) or "socks %s: closed" % socks)
+    return r, w
+
+
 class Proxy:
-    def __init__(self, policy, hint):
+    def __init__(self, policy, hint, socks=None, socks_hosts=()):
         self.policy = policy
         self.hint = hint
+        self.socks = socks
+        self.socks_hosts = [p.strip().lower() for p in socks_hosts if p.strip()]
+
+    def via_socks(self, host, port):
+        # no --socks-host: everything goes through the tunnel
+        return self.socks and (not self.socks_hosts
+                               or any(match(p, host, port) for p in self.socks_hosts))
 
     async def handle(self, reader, writer):
         try:
@@ -355,7 +384,9 @@ class Proxy:
             return reply(writer, "403 Forbidden",
                          "sbox network filter: %s is not allowed.\n%s\n" % (host, self.hint))
         try:
-            up_r, up_w = await asyncio.wait_for(asyncio.open_connection(host, port), 30)
+            up = open_socks(self.socks, host, port) if self.via_socks(host, port) \
+                else asyncio.open_connection(host, port)
+            up_r, up_w = await asyncio.wait_for(up, 30)
         except (OSError, asyncio.TimeoutError) as e:
             return reply(writer, "502 Bad Gateway", "sbox proxy: cannot reach %s:%s (%s)\n" % (host, port, e))
         if method == "CONNECT":
@@ -387,7 +418,7 @@ async def watch(pid, cleanup):
 
 async def serve(a):
     policy = Policy(a.allow, a.always_file, a.project, a.log, a.log_root, a.learn)
-    proxy = Proxy(policy, a.hint)
+    proxy = Proxy(policy, a.hint, a.socks, a.socks_host)
     if a.unix:
         server = await asyncio.start_unix_server(proxy.handle, a.unix)
     else:
@@ -535,6 +566,9 @@ def main():
     s.add_argument("--hint", default="")
     # allow unknown hosts and record them in --always-file (aicode -netlearn)
     s.add_argument("--learn", action="store_true")
+    # upstream SOCKS5 host:port, for all hosts or only the --socks-host patterns
+    s.add_argument("--socks")
+    s.add_argument("--socks-host", action="append", default=[])
     s.add_argument("--watch-pid", type=int)
     # Linux execs bwrap, so no shell trap is left to remove the temp dir
     s.add_argument("--cleanup")

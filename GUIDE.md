@@ -125,6 +125,13 @@ when `net_filter=1` in `$SBOX_STATUS`.
   contact ends up on the user's list: don't reach out to hosts you don't
   need.
 - HTTPS isn't decrypted: allowing a host allows all traffic to it.
+- `net_socks=<host:port> <patterns|all>` in `$SBOX_STATUS`: the proxy
+  reaches those hosts through a SOCKS5 tunnel on the host (`NET_SOCKS`,
+  `NET_SOCKS_HOSTS`, `NET_SOCKS_SSH` in paths.conf, per-coder
+  `NET_SOCKS_<CODER>`), e.g. sites the local network blocks. Keep using the
+  normal `*_PROXY`; don't set a `socks5h://` proxy yourself (the tunnel's
+  port is on the host's loopback, not the sandbox's). A **502** "cannot
+  reach" for such a host means the tunnel is down: tell the user.
 - Log of verdicts: `<project>/.tmp/sbox-net.log`.
 - Services on the host's localhost (Linux) are **not** reachable: the
   sandbox's 127.0.0.1 is its own. Servers you start inside the sandbox are
@@ -302,6 +309,7 @@ to do; they'll relaunch, and `claude -c` keeps the conversation.
 | more concurrent jobs | raise `SLURM_MAX_RUNNING` in `paths.conf` |
 | a node excluded / bwrap failing (exit 97) | add it to `SLURM_EXCLUDE` |
 | GPUs in the interactive session | `ENABLE_GPU=1` in `paths.conf`, on a host with GPUs |
+| a site the host's network blocks | `NET_SOCKS[_<CODER>]`, `NET_SOCKS_HOSTS`, `NET_SOCKS_SSH[_<CODER>]` in `paths.conf` (SOCKS tunnel, ssh -D), relaunch |
 | ssh | `SSH_DIR=<dir with key, config, known_hosts>` in `paths.conf` (`SSH_DIR_<CODER>` for one coder) |
 | docker (macOS) | relaunch with `-docker` |
 | something the broker refuses (srun, MPI, `--export`) | rethink the job first. Last resort: the user's own unsandboxed `-slurm-no-sandbox` mode; it's their call, don't push it |
