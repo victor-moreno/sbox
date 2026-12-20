@@ -122,6 +122,9 @@ claudeUB --resume      # args starting with "-" keep the folder name as session
      `<folder>-agy` / `<folder>-codex`. Their first non-option argument is a
      subcommand (`codex exec ...`, `agy models`), not a session name, so those
      (and a bare prompt, `codex "fix the bug"`) run directly, without tmux.
+   - `codex -c` (or `--continue`) resumes the last codex session of the folder,
+     as `claude -c` does: aicode turns it into `codex resume --last`. A `-c`
+     followed by `key=value` is still codex's config override.
 
 ## VS Code extension
 

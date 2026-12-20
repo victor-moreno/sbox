@@ -59,7 +59,19 @@ fi
 # Same for codex: its Seatbelt (macOS) / Landlock (Linux) sandbox cannot nest
 # inside sbox. -c is a global flag, so it also reaches subcommands (exec, ...).
 if [[ "$CODER" == "codex" ]]; then
-  set -- -c 'sandbox_mode="danger-full-access"' "$@"
+  # -c/--continue as in claude: resume the last session of this folder. Codex's
+  # own -c takes key=value, so a -c followed by key=value is left to codex.
+  _cargs=(); _resume=
+  while [ $# -gt 0 ]; do
+    if [[ "$1" == -c || "$1" == --continue ]] && [[ "${2:-}" != *=* ]]; then
+      _resume=1
+    else
+      _cargs+=("$1")
+    fi
+    shift
+  done
+  [ -n "$_resume" ] && _cargs=(resume --last "${_cargs[@]+"${_cargs[@]}"}")
+  set -- -c 'sandbox_mode="danger-full-access"' "${_cargs[@]+"${_cargs[@]}"}"
 fi
 
 SBOX_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
