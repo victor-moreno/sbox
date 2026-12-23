@@ -58,6 +58,9 @@ around the sandbox: it fails, and it costs the user's trust.
 - Memory is in the project: `<project>/.claude/memory` (`autoMemoryDirectory`,
   set at launch), so it follows the folder when it is moved or renamed. The
   copies under `~/.claude/projects/*/memory` are no longer read.
+- Other agents too: `<project>/.claude/codex` (`CODEX_HOME`), `.claude/agy`
+  (`--gemini_dir`) and `.claude/hermes` hold their memory and chats; login,
+  settings, skills and plugins are links to `~/.codex`, `~/.gemini`, `~/.hermes`.
 - Chat history is in the project too, `<project>/.claude/projects/<slug>`, and is
   renamed at launch if the project moved, so `claude -c`/`--resume` keep
   working. macOS: `~/.claude/projects/<slug>` is a link to it. Linux: it is

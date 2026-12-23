@@ -55,10 +55,10 @@ SBOX_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
 # also uses). Nesting Seatbelt fails with "sandbox_apply: Operation not
 # permitted" on macOS. --settings outranks user settings, so the desktop app
 # keeps its sandbox.
+source "$SBOX_ROOT/lib/project-memory.sh"
 if [[ "$CODER" == "claude" ]]; then
   # The same JSON keeps claude's memory in the project; its chat history is moved
   # there too, except from inside a sandbox shell (lib/project-memory.sh).
-  source "$SBOX_ROOT/lib/project-memory.sh"
   set -- --settings "$(sbox_claude_settings "$(sbox_project_memory "${SANDBOX_DIR:-$(pwd -P)}")" sandbox-off)" "$@"
   [ -n "$SANDBOX_DIR" ] || sbox_project_history "$(pwd -P)"
 fi
@@ -78,6 +78,16 @@ if [[ "$CODER" == "codex" ]]; then
   done
   [ -n "$_resume" ] && _cargs=(resume --last "${_cargs[@]+"${_cargs[@]}"}")
   set -- -c 'sandbox_mode="danger-full-access"' "${_cargs[@]+"${_cargs[@]}"}"
+  # memory and chats in the project (lib/project-memory.sh)
+  if [ -z "${CODEX_HOME:-}" ]; then
+    CODEX_HOME="$(sbox_codex_home)"
+    if [ -n "$CODEX_HOME" ]; then export CODEX_HOME; else unset CODEX_HOME; fi
+  fi
+fi
+if [[ "$CODER" == "agy" ]]; then
+  # same; agy has no variable for it, only this (undocumented) flag
+  _agy_home="$(sbox_agy_home)"
+  [ -n "$_agy_home" ] && set -- --gemini_dir="$_agy_home" "$@"
 fi
 
 # -local must be resolved before either exec below, so it also applies when

@@ -1,5 +1,6 @@
-# project-memory.sh — claude's memory and chat history live in the project:
-# <project>/.claude/memory and <project>/.claude/projects/<slug>.
+# project-memory.sh — each agent's memory and chats live in the project:
+# <project>/.claude/memory and .claude/projects/<slug> for claude, .claude/codex
+# and .claude/agy (end of this file), .claude/hermes (../hermes).
 # Sourced (bash) by ../aicode; ../alias (zsh too) calls it through bash.
 #
 # By default claude keeps it in ~/.claude/projects/<slug of the path>/memory,
@@ -110,4 +111,42 @@ d={}
 if sys.argv[2]=="sandbox-off": d["sandbox"]={"enabled":False}
 if sys.argv[1]: d["autoMemoryDirectory"]=sys.argv[1]
 print(json.dumps(d))' "$1" "${2:-}"
+}
+
+# codex and agy keep all state in one dir, so each project gets its own, with
+# login, settings and plugins linked from the shared one.
+# coder, shared dir, entries to link -> prints the project's state dir, or
+# nothing if the project can't hold one (the coder then uses the shared dir)
+_sbox_project_home() {
+  local coder="$1" real="$2" proj="${SANDBOX_DIR:-$(pwd -P)}" home n; shift 2
+  home="$proj/.claude/$coder"
+  [ "$proj" != "$HOME" ] && [ -d "$real" ] && mkdir -p "$proj/.claude" 2>/dev/null && [ -w "$proj/.claude" ] || return 0
+  _sbox_private_dir "$home"
+  for n in "$@"; do
+    mkdir -p "$(dirname "$home/$n")"
+    if [ -f "$home/$n" ] && [ ! -L "$home/$n" ]; then
+      # the tool replaced the link by a file (atomic save): a newer login or
+      # setting goes back to the shared dir, or the others would keep a stale one
+      [ "$home/$n" -nt "$real/$n" ] && cp -p "$home/$n" "$real/$n"
+      rm "$home/$n"
+    fi
+    if [ -e "$real/$n" ] && { [ -L "$home/$n" ] || [ ! -e "$home/$n" ]; }; then
+      ln -sfn "$real/$n" "$home/$n"
+    fi
+  done
+  if ! python3 "$SBOX_ROOT/lib/project-state.py" "$coder" "$home" "$real" "$proj" >&2; then
+    echo "sbox: could not update the $coder chats in $home" >&2
+  fi
+  printf '%s' "$home"
+}
+
+sbox_codex_home() {
+  _sbox_project_home codex "$HOME/.codex" auth.json auth.json.lock auth.lock config.toml \
+    AGENTS.md skills plugins prompts rules packages installation_id version.json models_cache.json
+}
+
+sbox_agy_home() {
+  local d=antigravity-cli
+  _sbox_project_home agy "$HOME/.gemini" config GEMINI.md $d/settings.json $d/installation_id \
+    $d/jetski_state.pbtxt $d/telemetry_force_disabled $d/builtin $d/bin $d/updater $d/cache/onboarding.json
 }

@@ -604,6 +604,10 @@ CODER_ENV=()
 if [ "$CODER" = "claude" ] && [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
   CODER_ENV+=(CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR")
 fi
+# the project's codex state dir, set by aicode
+if [ "$CODER" = "codex" ] && [ -n "${CODEX_HOME:-}" ]; then
+  CODER_ENV+=(CODEX_HOME="$CODEX_HOME")
+fi
 
 # env -i also drops the GPU allocation of an enclosing slurm job / manual
 # selection, which would let the sandbox see every GPU on the node

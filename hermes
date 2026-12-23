@@ -17,8 +17,9 @@
 # <default>/skills (same treatment as config.yaml/.env/SOUL.md) — every
 # profile sees every skill, always current, no per-profile copy/sync step.
 #
-# Note: after renaming/moving a project the hash changes, so a new profile
-# is offered. Keep the old one by answering 'd' and deleting it by hand.
+# Memory, sessions and the chat database live in the project, in
+# .claude/hermes; the profile only links to them. The profile's name is kept
+# there too (.profile), so a renamed/moved project finds its profile again.
 
 # Plain files that are the same for every profile, symlinked from the
 # default home rather than duplicated. auth.lock rides along with
@@ -185,8 +186,48 @@ if [ -n "$base" ] && [ ! -d "$profiles_dir/$name" ] && [ -d "$profiles_dir/$base
   name="$base"
 fi
 
+# Project state (see the note at the top). Not for $HOME, whose .claude is
+# claude's own, nor for read-only folders: those keep it all in the profile.
+state="$(pwd -P)/.claude/hermes"
+if [ "$(pwd -P)" = "$HOME" ] || ! mkdir -p "$state" 2>/dev/null || [ ! -w "$state" ]; then
+  state=""
+elif [ -f "$state/.profile" ]; then
+  kept="$(cat "$state/.profile")"
+  # a copied project carries the original's profile name: if that one still
+  # exists elsewhere, this copy gets a profile of its own
+  target="$(readlink "$profiles_dir/$kept/state.db" || true)"
+  if [[ "$kept" =~ ^[a-z0-9-]+$ ]] && { [ -z "$target" ] || [ "$target" = "$state/state.db" ] || [ ! -d "${target%/*}" ]; }; then
+    name="$kept"
+  fi
+fi
+
+# Point the profile's memory and chats at the project, moving what it has.
+link_state() {
+  local x p
+  [ -e "$state/.gitignore" ] || echo '*' > "$state/.gitignore"
+  for x in memories sessions state.db state.db-wal state.db-shm; do
+    p="$profiles_dir/$name/$x"
+    if [ -e "$p" ] && [ ! -L "$p" ]; then
+      if [ ! -e "$state/$x" ]; then
+        mv "$p" "$state/$x"
+      else
+        # both have one: the project's wins, the profile's is kept aside
+        rmdir "$p" 2>/dev/null || mv "$p" "$p.pre-project.bak"
+      fi
+    fi
+    # sqlite puts -wal/-shm next to the real database by itself
+    case "$x" in
+      state.db-*) continue ;;
+      state.db) ;;
+      *) mkdir -p "$state/$x" ;;
+    esac
+    ln -sfn "$state/$x" "$p"
+  done
+  echo "$name" > "$state/.profile"
+}
+
 if [ ! -d "$profiles_dir/$name" ]; then
-  if [ -t 0 ]; then
+  if [ -t 0 ] && [ ! -f "$state/.profile" ]; then
     printf 'No Hermes profile for %s\nCreate a "%s" profile? [C]reate / [d]efault / [t]emp: ' "$root" "$name"
     IFS= read -r ans || ans="c"
     case "$ans" in
@@ -223,5 +264,7 @@ for f in "${SHARED_FILES[@]}"; do
     ln -sf "$HERMES_HOME_DIR/$f" "$profiles_dir/$name/$f"
   fi
 done
+
+[ -n "$state" ] && link_state
 
 exec "$SBOX_HERMES" -p "$name" ${TUI_ARGS[@]+"${TUI_ARGS[@]}"} "$@"
