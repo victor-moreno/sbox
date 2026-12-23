@@ -48,13 +48,19 @@ while [ $# -gt 0 ]; do
 done
 set -- "${ARGS[@]+"${ARGS[@]}"}"
 
+SBOX_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
+
 # sbox is claude's sandbox: turn off claude's own per-command Bash sandbox
 # (sandbox.enabled in the shared ~/.claude/settings.json, which the desktop app
 # also uses). Nesting Seatbelt fails with "sandbox_apply: Operation not
 # permitted" on macOS. --settings outranks user settings, so the desktop app
 # keeps its sandbox.
 if [[ "$CODER" == "claude" ]]; then
-  set -- --settings '{"sandbox":{"enabled":false}}' "$@"
+  # The same JSON keeps claude's memory in the project; its chat history is moved
+  # there too, except from inside a sandbox shell (lib/project-memory.sh).
+  source "$SBOX_ROOT/lib/project-memory.sh"
+  set -- --settings "$(sbox_claude_settings "$(sbox_project_memory "${SANDBOX_DIR:-$(pwd -P)}")" sandbox-off)" "$@"
+  [ -n "$SANDBOX_DIR" ] || sbox_project_history "$(pwd -P)"
 fi
 # Same for codex: its Seatbelt (macOS) / Landlock (Linux) sandbox cannot nest
 # inside sbox. -c is a global flag, so it also reaches subcommands (exec, ...).
@@ -73,8 +79,6 @@ if [[ "$CODER" == "codex" ]]; then
   [ -n "$_resume" ] && _cargs=(resume --last "${_cargs[@]+"${_cargs[@]}"}")
   set -- -c 'sandbox_mode="danger-full-access"' "${_cargs[@]+"${_cargs[@]}"}"
 fi
-
-SBOX_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
 
 # -local must be resolved before either exec below, so it also applies when
 # aicode is re-entered from inside a sandbox shell.

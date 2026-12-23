@@ -54,8 +54,8 @@ get_coder_paths() {
 # construction. Runs pre-launch (claude not yet writing the file); keyed on the
 # real path claude sees ($SANDBOX_DIR).
 #
-# No per-project CLAUDE_CONFIG_DIR isolation here: claude already namespaces
-# history per folder (~/.claude/projects/<path-slug>, session-env/<uuid>) and
+# No per-project CLAUDE_CONFIG_DIR isolation here: history and memory are kept in
+# the project by lib/project-memory.sh, session-env/<uuid> is per session, and claude
 # handles concurrent sessions in different dirs against one shared ~/.claude.
 # Pointing it at $PWD/.claude instead made macOS fork a config-dir-namespaced
 # Keychain entry per project, each rotating its own OAuth token off one shared

@@ -55,9 +55,14 @@ around the sandbox: it fails, and it costs the user's trust.
   user to run them outside.
 - Config: `~/.claude` is read-write (settings, skills, hooks, plugins,
   memory); `~/.claude/CLAUDE.md` is **read-only**: propose edits to the user.
-- Linux: history is per project (`~/.claude/projects`, `session-env`,
-  `tasks` are bound from `<project>/.claude/`), so `claude -c`/`--resume`
-  see only this project's sessions, and memory files live there too.
+- Memory is in the project: `<project>/.claude/memory` (`autoMemoryDirectory`,
+  set at launch), so it follows the folder when it is moved or renamed. The
+  copies under `~/.claude/projects/*/memory` are no longer read.
+- Chat history is in the project too, `<project>/.claude/projects/<slug>`, and is
+  renamed at launch if the project moved, so `claude -c`/`--resume` keep
+  working. macOS: `~/.claude/projects/<slug>` is a link to it. Linux: it is
+  bind-mounted (with `session-env` and `tasks`), so only this project's
+  sessions are visible.
   With a second profile (`CLAUDE_CONFIG_DIR=~/.claudeUB`, `~/.claudeOE`) the
   same `<project>/.claude/projects` is also bound on `$CLAUDE_CONFIG_DIR/projects`.
 - Changes to the sandbox need a relaunch: the user quits and runs

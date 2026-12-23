@@ -63,9 +63,12 @@ _claude_native() {
   fi
   # the real binary, not a PATH lookup (claude may be the sbox shim); its
   # location differs: native installer, Homebrew arm64, Homebrew Intel cask
-  local c
+  # same project memory as inside sbox; the settings leave claude's sandbox alone
+  local c settings
+  settings="$(CLAUDE_CONFIG_DIR="$cfg" bash -c 'source "$HOME/bin/sbox/lib/project-memory.sh"
+    sbox_claude_settings "$(sbox_project_memory "$1")"' _ "$dir")"
   for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do
-    [ -x "$c" ] && { CLAUDE_CONFIG_DIR="$cfg" "$c" "$@"; return; }
+    [ -x "$c" ] && { CLAUDE_CONFIG_DIR="$cfg" "$c" --settings "$settings" "$@"; return; }
   done
   echo "claude binary not found" >&2; return 1
 }
@@ -111,9 +114,19 @@ _coder_tmux() {
 agy() { _coder_tmux agy "$@"; }
 alias gemini='agy'
 
+# Native (unsandboxed) Antigravity CLI, bypassing the sbox agy() wrapper.
+function agy-native { _sbox_cwd || return; command agy "$@"; }
+
 # Codex CLI inside sbox. aicode turns off codex's own sandbox, which cannot
-# nest in sbox.
-codex() { _coder_tmux codex "$@"; }
+# nest in sbox. Shorthand: `codex -c` -> `codex resume` (like `claude -c`),
+# while leaving `codex -c key=value` for codex's --config flag.
+codex() {
+  if [ "${1:-}" = "-c" ] && [[ "${2:-}" != *=* ]]; then
+    shift
+    set -- resume "$@"
+  fi
+  _coder_tmux codex "$@"
+}
 
 alias hermes='~/bin/sbox/hermes'
 alias he='hermes'
