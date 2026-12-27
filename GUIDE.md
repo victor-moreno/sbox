@@ -10,13 +10,14 @@ line; everything else is passed to the coder.
 claude [flags] [claude args]    Claude Code in the sandbox (= aicode claude)
 aicode <coder> [flags] [args]   any coder (hermes, agy, codex, ...), same flags
                                 (codex -c = codex resume --last)
-sbox [-ro PATH] [-rw PATH] [-netlearn]   sandboxed shell
+sbox [-ro PATH] [-rw PATH] [-netfilter] [-netlearn]   sandboxed shell
 ```
 
 | flag | effect |
 |---|---|
 | `-ro PATH` / `-rw PATH` | extra read-only / read-write path for this launch (repeatable) |
-| `-netlearn` | network filter in learn mode for this launch (already the default, `NET_FILTER=learn`): unknown hosts are allowed without asking and appended to `net-allow.conf` (tagged `# learned <date> <project>`); the launcher lists them before the next launch and after exit until the user confirms them. `!host` denials still apply; Slurm jobs still deny unknown hosts |
+| `-netfilter` | network filter on for this launch, asking about unknown hosts (`NET_FILTER=1`). It is off by default on macOS |
+| `-netlearn` | network filter in learn mode for this launch (already the default on Linux, `NET_FILTER=learn`): unknown hosts are allowed without asking and appended to `net-allow.conf` (tagged `# learned <date> <project>`); the launcher lists them before the next launch and after exit until the user confirms them. `!host` denials still apply; Slurm jobs still deny unknown hosts |
 | `-sl` | Slurm through the broker, jobs run sandboxed (Linux). Already the default on hosts with `sbatch` unless `paths.conf` sets `ENABLE_SLURM=0` |
 | `-slurm-no-sandbox` | direct Slurm, jobs unsandboxed (user only, Linux) |
 | `-local` | use the model served at `localhost:8000` instead of the API |
@@ -70,7 +71,7 @@ around the sandbox: it fails, and it costs the user's trust.
   same `<project>/.claude/projects` is also bound on `$CLAUDE_CONFIG_DIR/projects`.
 - Changes to the sandbox need a relaunch: the user quits and runs
   `claude -c <flags>`, which resumes this conversation. Say which flags.
-- Network-using tools go through the proxy (see Network): WebFetch,
+- With the network filter on, network-using tools go through the proxy (see Network): WebFetch,
   HTTP/SSE MCP servers, plugin and marketplace installs, hooks that call
   out (the Telegram hook needs `api.telegram.org`). A failure with a 403 or
   "proxy" in it means the host isn't allowed: ask, don't retry. Anthropic's
@@ -114,6 +115,12 @@ around the sandbox: it fails, and it costs the user's trust.
 
 ## Network
 
+**macOS: the filter is off by default**: direct network and DNS, any host, no
+log. It is on if `HTTP_PROXY` is `http://127.0.0.1:<port>` (`-netfilter`,
+`-netlearn` or `NET_FILTER` in paths.conf). On or off, unix sockets outside the
+project (tmux, VS Code, ssh-agent) are blocked. The rest of this section applies
+with the filter on (Linux default).
+
 All outbound traffic goes through a filtering HTTP proxy (`lib/netproxy.py`),
 when `net_filter=1` in `$SBOX_STATUS`.
 
@@ -129,7 +136,7 @@ when `net_filter=1` in `$SBOX_STATUS`.
 - Unknown host: the user may get a dialog (desktop) or tmux popup. Otherwise
   the proxy answers **403** with a hint. Then ask the user to allow it (exact
   host); don't retry in a loop.
-- `net_learn=1` in `$SBOX_STATUS` (`NET_FILTER=learn`, the default, or
+- `net_learn=1` in `$SBOX_STATUS` (`NET_FILTER=learn`, the Linux default, or
   `-netlearn`): unknown hosts are allowed and recorded in `net-allow.conf` without asking. Every host you
   contact ends up on the user's list: don't reach out to hosts you don't
   need.

@@ -30,7 +30,9 @@ claude -docker       # docker via a colima VM that mounts only this folder
                      # (macOS, see Docker below)
 claude -ro ~/ref -rw ../data  # extra RO / RW paths for this launch only
                      # (repeatable; also for sbox), see Per-project paths
-claude -netlearn     # network filter in learn mode (the default anyway,
+claude -netfilter    # network filter on for this launch, asking about unknown
+                     # hosts (off by default on macOS); also for sbox
+claude -netlearn     # network filter in learn mode (the default on Linux,
                      # NET_FILTER=learn): unknown hosts allowed and appended
                      # to net-allow.conf for review; also for sbox
 sbox                 # interactive sandboxed shell
@@ -198,7 +200,12 @@ Not visible in `-docker` containers, whose VM mounts only the project.
 
 ## Network filter
 
-With `NET_FILTER=learn` (the default) or `1`, the sandbox reaches the internet only
+Default when `NET_FILTER` is unset in paths.conf: `learn` on Linux, `0` (off) on
+macOS. `-netfilter` turns it on as `1` for one launch, `-netlearn` as `learn`.
+Off, any host is reachable and nothing is logged; on macOS, unix sockets outside
+the project (tmux, VS Code) stay blocked, since they lead out of the sandbox.
+
+With `NET_FILTER=learn` or `1`, the sandbox reaches the internet only
 through `lib/netproxy.py`, a small HTTP proxy that runs outside the sandbox
 and is started by each `aicode`/`sbox` launch (`HTTP(S)_PROXY` point at it).
 
@@ -213,7 +220,7 @@ and is started by each `aicode`/`sbox` launch (`HTTP(S)_PROXY` point at it).
   `a` Allow, `A` Always allow, any other key Deny (keys typed in the first
   0.6 s are ignored, so typing meant for the coder can't answer it). Launched
   outside tmux, it is still a 403.
-- `NET_FILTER=learn` (default when unset; `-netlearn` forces it for one
+- `NET_FILTER=learn` (Linux default; `-netlearn` forces it for one
   launch, even over `NET_FILTER=0`/`1`): no question, every unknown host is
   allowed and appended to `net-allow.conf` as `host  # learned <date> <project>`.
   `!host` entries still deny. Slurm jobs don't learn: they deny unknown hosts

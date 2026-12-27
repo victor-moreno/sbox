@@ -19,10 +19,12 @@ exec 2> >(tee -a "$SBOX_LAUNCHLOG" >&3)
 # per-launch extras from aicode/sbox: -ro/-rw, .paths.local.conf (lib/extra-paths.sh)
 RO+=(${(f)SBOX_RO})
 RW+=(${(f)SBOX_RW})
-# NET_FILTER: 0 off, 1 ask, learn (default, or -netlearn) allow + record for
-# review (lib/net-review.sh); afterwards NET_FILTER is 0/1, NET_LEARN set if learning
+# NET_FILTER: 0 off (default on macOS), 1 ask (-netfilter), learn (-netlearn) allow
+# + record for review (lib/net-review.sh); afterwards NET_FILTER is 0/1, NET_LEARN
+# set if learning
+[[ -n "${SBOX_NETFILTER:-}" ]] && NET_FILTER=1
 [[ -n "${SBOX_NETLEARN:-}" ]] && NET_FILTER=learn
-NET_FILTER="${NET_FILTER:-learn}"
+NET_FILTER="${NET_FILTER:-0}"
 NET_LEARN=
 [[ "$NET_FILTER" == learn ]] && { NET_FILTER=1; NET_LEARN=1; }
 
@@ -246,20 +248,24 @@ POLICY="$(mktemp /tmp/sbox-policy-XXXXXX)"
 
   # network filter: only localhost (dev servers, the IDE websocket, the
   # netproxy below) is reachable directly; the internet goes through netproxy.
-  # Unix sockets only inside the project: /private/tmp holds the tmux server
-  # socket (send-keys to an unsandboxed shell) and $TMPDIR VS Code's IPC.
   # No mDNSResponder socket either, so no DNS lookups (and no DNS tunnelling).
-  if [[ "${NET_FILTER:-1}" == "1" ]]; then
+  if [[ "$NET_FILTER" == "1" ]]; then
     echo "(deny network-outbound)"
     echo '(allow network-outbound (remote ip "localhost:*"))'
-    printf '(allow network-outbound (remote unix-socket (subpath "%s")))\n' "$SANDBOX_DIR"
-    # extra unix sockets from paths.conf (e.g. docker); file access + connect
-    for p in "${UNIX_SOCKETS[@]}"; do
-      [[ -S "$p" ]] || continue
-      printf '(allow file-read* file-write* (literal "%s"))\n' "$p"
-      printf '(allow network-outbound (remote unix-socket (literal "%s")))\n' "$p"
-    done
+  else
+    # filter off: any host, but unix sockets stay closed (next comment) except DNS
+    echo '(deny network-outbound (remote unix-socket (subpath "/")))'
+    echo '(allow network-outbound (remote unix-socket (literal "/private/var/run/mDNSResponder")))'
   fi
+  # Unix sockets only inside the project: /private/tmp holds the tmux server
+  # socket (send-keys to an unsandboxed shell) and $TMPDIR VS Code's IPC.
+  printf '(allow network-outbound (remote unix-socket (subpath "%s")))\n' "$SANDBOX_DIR"
+  # extra unix sockets from paths.conf (e.g. docker); file access + connect
+  for p in "${UNIX_SOCKETS[@]}"; do
+    [[ -S "$p" ]] || continue
+    printf '(allow file-read* file-write* (literal "%s"))\n' "$p"
+    printf '(allow network-outbound (remote unix-socket (literal "%s")))\n' "$p"
+  done
   # container VMs share host dirs with root containers: OrbStack (all of it,
   # also behind /var/run/docker.sock), other colima profiles, lima (~ by
   # default; its ssh ControlMaster sockets give a shell in the VM). Denied
@@ -314,7 +320,7 @@ fi
 # ── network filter: netproxy runs outside the sandbox ────────────────────────
 # Allowlist = NET_ALLOW (paths.conf) + net-allow.conf ("Always allow" answers);
 # other hosts pop a dialog. Both files are read-only inside the sandbox.
-if [[ "${NET_FILTER:-1}" == "1" ]]; then
+if [[ "$NET_FILTER" == "1" ]]; then
   NETDIR="$(mktemp -d /tmp/sbox-net-XXXXXX)"
   _netlog="$HOME/.local/state/sbox/net.log"
   mkdir -p "${_netlog:h}"

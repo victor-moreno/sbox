@@ -71,6 +71,7 @@ while IFS= read -r _p; do [ -n "$_p" ] && _link_chain "$_p"; done <<< "${SBOX_LI
 # NET_FILTER: 0 off, 1 ask about unknown hosts, learn (default, or -netlearn
 # for this launch) allow + record them for review (lib/net-review.sh). From
 # here on NET_FILTER is 0/1 and NET_LEARN says whether the proxy learns.
+[ -n "${SBOX_NETFILTER:-}" ] && NET_FILTER=1   # -netfilter
 [ -n "${SBOX_NETLEARN:-}" ] && NET_FILTER=learn
 NET_FILTER="${NET_FILTER:-learn}"
 NET_LEARN=0

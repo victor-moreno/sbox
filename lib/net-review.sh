@@ -1,5 +1,5 @@
 # net-review.sh — sourced by aicode and sbox (bash).
-# In learn mode (NET_FILTER=learn, the default, or -netlearn) netproxy appends
+# In learn mode (NET_FILTER=learn, the Linux default, or -netlearn) netproxy appends
 # unknown hosts to net-allow.conf as "host  # learned <date> <project>". They
 # are shown before each launch and after each exit until the user confirms
 # them, which turns the tag into "# confirmed". Only with a terminal.
