@@ -47,10 +47,11 @@ NODE_RW=(
 # For any coder not listed here, ~/.<coder> and ~/.<coder>.json are tried.
 CODER_RW_CLAUDE="$(printf '%s\n' "$HOME/.claude" "$HOME/.claude.json" "$HOME/.claudeUB")"
 CODER_RW_HERMES="$HOME/.hermes"
-# Antigravity CLI (agy): config, settings and conversations. Login is in the
-# Keychain on macOS; on Linux (no D-Bus in sbox) it is a file in ~/.config/antigravity.
+# Antigravity CLI (agy): config, settings, file token store and conversations.
+# aicode sets AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 so login stays inside each
+# profile dir (~/.gemini, ~/.geminiUB) on both macOS and Linux.
 # ~/.local/bin (RO for other coders): `agy update` replaces its binary there.
-CODER_RW_AGY="$(printf '%s\n' "$HOME/.gemini/" "$HOME/.config/antigravity/" "$HOME/.local/bin")"
+CODER_RW_AGY="$(printf '%s\n' "$HOME/.gemini/" "$HOME/.geminiUB/" "$HOME/.config/antigravity/" "$HOME/.local/bin")"
 # Codex CLI: config, auth.json, sessions and the binary itself (~/.local/bin/codex links here)
 CODER_RW_CODEX="$HOME/.codex"
 

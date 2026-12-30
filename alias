@@ -109,13 +109,76 @@ _coder_tmux() {
   fi
 }
 
+# agy / agyUB: sbox agy for ~/.gemini / ~/.geminiUB in separate tmux sessions
+# (<folder>-agy vs <folder>-agyUB), so both accounts can run simultaneously in
+# different terminals. A first arg that is not an option is a subcommand
+# (agy models, agyUB login, ...) and runs directly without tmux.
+_agy_tmux() {
+  local prof="$1" cfg="$2"; shift 2
+  _sbox_cwd || return
+  local extra_env="AGY_CONFIG_DIR=$(printf '%q' "$cfg") AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1"
+  [ "$cfg" != "$HOME/.gemini" ] && extra_env+=" AGY_CLI_DISABLE_AUTO_UPDATE=true"
+  if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
+    if [ "$cfg" != "$HOME/.gemini" ]; then
+      AGY_CONFIG_DIR="$cfg" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 AGY_CLI_DISABLE_AUTO_UPDATE=true \
+        "$HOME/bin/sbox/aicode" agy "$@"
+    else
+      AGY_CONFIG_DIR="$cfg" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 \
+        "$HOME/bin/sbox/aicode" agy "$@"
+    fi
+    return
+  fi
+  local name="$(basename "$PWD")-$prof"
+  local args=""
+  for a in "$@"; do args+=" $(printf '%q' "$a")"; done
+  # a failed launch (e.g. -docker refused) would close the pane with its error unread
+  args+=" || { printf '\\n[exit %s] press Enter to close' \$?; read _; }"
+  local cmd="$extra_env \$HOME/bin/sbox/aicode agy$args"
+  if [ -n "$TMUX" ]; then
+    # already inside tmux: nesting is refused, so create detached and switch to it
+    name="${name//[.:]/_}"  # tmux rewrites . and : in session names
+    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -n "$prof" "$cmd"
+    # on exit, return to the calling session: the default detach closes the terminal
+    tmux set-option -t "=$name" detach-on-destroy off
+    tmux switch-client -t "=$name"
+  else
+    tmux new-session -A -s "$name" -n "$prof" "$cmd"
+  fi
+}
+
 # Antigravity CLI inside sbox. aicode finds the real binary (~/.local/bin/agy)
-# via PATH, not this function.
-agy() { _coder_tmux agy "$@"; }
+# via PATH, not these functions.
+agy()   { _agy_tmux agy   "$HOME/.gemini"   "$@"; }
+agyUB() { _agy_tmux agyUB "$HOME/.geminiUB" "$@"; }
 alias gemini='agy'
 
-# Native (unsandboxed) Antigravity CLI, bypassing the sbox agy() wrapper.
-function agy-native { _sbox_cwd || return; command agy "$@"; }
+# Native (unsandboxed) Antigravity CLI, sharing the same file token store and
+# per-project .claude/agy* memory & chats as sbox.
+_agy_native() {
+  local cfg="$1"; shift
+  _sbox_cwd || return
+  local home rc=0
+  if [ "${1:-}" = "login" ] || [ "${1:-}" = "logout" ]; then
+    home="$cfg"
+  else
+    home="$(AGY_CONFIG_DIR="$cfg" SBOX_ROOT="$HOME/bin/sbox" bash -c 'source "$SBOX_ROOT/lib/project-memory.sh"; sbox_agy_home')"
+    home="${home:-$cfg}"
+  fi
+  if [ "$cfg" != "$HOME/.gemini" ]; then
+    AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 AGY_CLI_DISABLE_AUTO_UPDATE=true \
+      command agy --gemini_dir="$home" "$@" || rc=$?
+  else
+    AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 \
+      command agy --gemini_dir="$home" "$@" || rc=$?
+  fi
+  if [ "$home" != "$cfg" ]; then
+    AGY_CONFIG_DIR="$cfg" SBOX_ROOT="$HOME/bin/sbox" bash -c 'source "$SBOX_ROOT/lib/project-memory.sh"; sbox_agy_sync_back'
+  fi
+  return $rc
+}
+
+function agy-native   { _agy_native "$HOME/.gemini"   "$@"; }
+function agyUB-native { _agy_native "$HOME/.geminiUB" "$@"; }
 
 # Codex CLI inside sbox. aicode turns off codex's own sandbox, which cannot
 # nest in sbox. Shorthand: `codex -c` -> `codex resume` (like `claude -c`),

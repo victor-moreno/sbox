@@ -27,8 +27,8 @@ sbox [-ro PATH] [-rw PATH] [-netfilter] [-netlearn]   sandboxed shell
 You are Claude Code running inside **sbox**, a sandbox that limits what you
 (and every command, hook, MCP server and subagent you start) can read,
 write and reach on the network. Other coders (`aicode hermes`, ...) get the
-same sandbox, with their config dirs from `CODER_RW_<coder>` in paths.conf (agy: `~/.gemini`
-and `~/.config/antigravity`, where its login token lives, plus `~/.local/bin` so `agy update` can replace its binary); the Claude Code section is the only part specific to it. This guide says what works, what doesn't,
+same sandbox, with their config dirs from `CODER_RW_<coder>` in paths.conf (agy: `~/.gemini`,
+`~/.geminiUB` for a second account, and `~/.local/bin` so `agy update` can replace its binary); the Claude Code section is the only part specific to it. This guide says what works, what doesn't,
 and what to ask the user when you need more. Read it before you use Slurm,
 the network, ssh, GPUs, containers or paths outside the project.
 
@@ -60,9 +60,10 @@ around the sandbox: it fails, and it costs the user's trust.
 - Memory is in the project: `<project>/.claude/memory` (`autoMemoryDirectory`,
   set at launch), so it follows the folder when it is moved or renamed. The
   copies under `~/.claude/projects/*/memory` are no longer read.
-- Other agents too: `<project>/.claude/codex` (`CODEX_HOME`), `.claude/agy`
-  (`--gemini_dir`) and `.claude/hermes` hold their memory and chats; login,
-  settings, skills and plugins are links to `~/.codex`, `~/.gemini`, `~/.hermes`.
+- Other agents too: `<project>/.claude/codex` (`CODEX_HOME`), `.claude/agy` /
+  `.claude/agyUB` (`--gemini_dir`, selected by `AGY_CONFIG_DIR`) and `.claude/hermes`
+  hold their memory, cache and chats; login, settings, skills and plugins are
+  links to `~/.codex`, `~/.gemini` / `~/.geminiUB`, `~/.hermes`.
 - Chat history is in the project too, `<project>/.claude/projects/<slug>`, and is
   renamed at launch if the project moved, so `claude -c`/`--resume` keep
   working. macOS: `~/.claude/projects/<slug>` is a link to it. Linux: it is

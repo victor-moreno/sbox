@@ -609,6 +609,12 @@ fi
 if [ "$CODER" = "codex" ] && [ -n "${CODEX_HOME:-}" ]; then
   CODER_ENV+=(CODEX_HOME="$CODEX_HOME")
 fi
+# agy profile & file token storage (multi-account isolation)
+if [ "$CODER" = "agy" ]; then
+  [ -n "${AGY_CONFIG_DIR:-}" ] && CODER_ENV+=(AGY_CONFIG_DIR="$AGY_CONFIG_DIR")
+  [ -n "${AGY_CLI_FORCE_FILE_TOKEN_STORAGE:-}" ] && CODER_ENV+=(AGY_CLI_FORCE_FILE_TOKEN_STORAGE="$AGY_CLI_FORCE_FILE_TOKEN_STORAGE")
+  [ -n "${AGY_CLI_DISABLE_AUTO_UPDATE:-}" ] && CODER_ENV+=(AGY_CLI_DISABLE_AUTO_UPDATE="$AGY_CLI_DISABLE_AUTO_UPDATE")
+fi
 
 # env -i also drops the GPU allocation of an enclosing slurm job / manual
 # selection, which would let the sandbox see every GPU on the node

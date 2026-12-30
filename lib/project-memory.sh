@@ -115,25 +115,41 @@ print(json.dumps(d))' "$1" "${2:-}"
 
 # codex and agy keep all state in one dir, so each project gets its own, with
 # login, settings and plugins linked from the shared one.
-# coder, shared dir, entries to link -> prints the project's state dir, or
-# nothing if the project can't hold one (the coder then uses the shared dir)
-_sbox_project_home() {
-  local coder="$1" real="$2" proj="${SANDBOX_DIR:-$(pwd -P)}" home n; shift 2
-  home="$proj/.claude/$coder"
-  [ "$proj" != "$HOME" ] && [ -d "$real" ] && mkdir -p "$proj/.claude" 2>/dev/null && [ -w "$proj/.claude" ] || return 0
-  _sbox_private_dir "$home"
+# coder[:subdir], shared dir, entries to link -> prints the project's state dir,
+# or nothing if the project can't hold one (the coder then uses the shared dir).
+# Passing coder:subdir (e.g. agy:agyUB) keeps per-account project state under
+# <project>/.claude/<subdir> so two accounts can run simultaneously in the same
+# project without colliding on daemon locks, SQLite DBs or token symlinks.
+_sbox_sync_back_links() {
+  local home="$1" real="$2" n; shift 2
+  [ -d "$home" ] && [ -d "$real" ] || return 0
   for n in "$@"; do
-    mkdir -p "$(dirname "$home/$n")"
     if [ -f "$home/$n" ] && [ ! -L "$home/$n" ]; then
       # the tool replaced the link by a file (atomic save): a newer login or
       # setting goes back to the shared dir, or the others would keep a stale one
-      [ "$home/$n" -nt "$real/$n" ] && cp -p "$home/$n" "$real/$n"
+      mkdir -p "$(dirname "$real/$n")"
+      if [ ! -e "$real/$n" ] || [ "$home/$n" -nt "$real/$n" ]; then
+        cp -p "$home/$n" "$real/$n"
+      fi
       rm "$home/$n"
     fi
     if [ -e "$real/$n" ] && { [ -L "$home/$n" ] || [ ! -e "$home/$n" ]; }; then
+      mkdir -p "$(dirname "$home/$n")"
       ln -sfn "$real/$n" "$home/$n"
     fi
   done
+}
+
+_sbox_project_home() {
+  local spec="$1" coder="$1" subdir="$1" real="$2" proj="${SANDBOX_DIR:-$(pwd -P)}" home; shift 2
+  if [[ "$spec" == *:* ]]; then
+    coder="${spec%%:*}"
+    subdir="${spec#*:}"
+  fi
+  home="$proj/.claude/$subdir"
+  [ "$proj" != "$HOME" ] && [ -d "$real" ] && mkdir -p "$proj/.claude" 2>/dev/null && [ -w "$proj/.claude" ] || return 0
+  _sbox_private_dir "$home"
+  _sbox_sync_back_links "$home" "$real" "$@"
   if ! python3 "$SBOX_ROOT/lib/project-state.py" "$coder" "$home" "$real" "$proj" >&2; then
     echo "sbox: could not update the $coder chats in $home" >&2
   fi
@@ -145,8 +161,49 @@ sbox_codex_home() {
     AGENTS.md skills plugins prompts rules packages installation_id version.json models_cache.json
 }
 
+# ~/.gemini -> agy, ~/.geminiUB -> agyUB, ~/.geminiOE -> agyOE
+_sbox_agy_subdir() {
+  local real="${AGY_CONFIG_DIR:-$HOME/.gemini}" base
+  base="$(basename "${real%/}")"
+  case "$base" in
+    .gemini)  printf 'agy' ;;
+    .gemini*) printf 'agy%s' "${base#.gemini}" ;;
+    *)        printf 'agy-%s' "${base#.}" ;;
+  esac
+}
+
+# Entries linked between $AGY_CONFIG_DIR and <project>/.claude/agy*.
+# Token files stay per-account via AGY_CONFIG_DIR; settings.json/config/GEMINI.md
+# are shared across accounts when agy-share links ~/.geminiUB -> ~/.gemini.
+_SBOX_AGY_LINKS=(
+  config
+  GEMINI.md
+  antigravity-cli/settings.json
+  antigravity-cli/keybindings.json
+  antigravity-cli/antigravity-oauth-token-unified-session
+  antigravity-cli/antigravity-oauth-token-unified
+  antigravity-cli/antigravity-oauth-token
+  antigravity-cli/installation_id
+  antigravity-cli/jetski_state.pbtxt
+  antigravity-cli/telemetry_force_disabled
+  antigravity-cli/builtin
+  antigravity-cli/bin
+  antigravity-cli/updater
+  antigravity-cli/cache/onboarding.json
+)
+
 sbox_agy_home() {
-  local d=antigravity-cli
-  _sbox_project_home agy "$HOME/.gemini" config GEMINI.md $d/settings.json $d/installation_id \
-    $d/jetski_state.pbtxt $d/telemetry_force_disabled $d/builtin $d/bin $d/updater $d/cache/onboarding.json
+  local real="${AGY_CONFIG_DIR:-$HOME/.gemini}" subdir
+  subdir="$(_sbox_agy_subdir)"
+  _sbox_project_home "agy:$subdir" "$real" "${_SBOX_AGY_LINKS[@]}"
+}
+
+# Sync back any atomically-replaced symlinks (refreshed OAuth token, edited
+# settings.json) from the project dir into $AGY_CONFIG_DIR when agy exits.
+sbox_agy_sync_back() {
+  local real="${AGY_CONFIG_DIR:-$HOME/.gemini}" proj="${SANDBOX_DIR:-$(pwd -P)}" subdir home
+  [ "$proj" != "$HOME" ] || return 0
+  subdir="$(_sbox_agy_subdir)"
+  home="$proj/.claude/$subdir"
+  _sbox_sync_back_links "$home" "$real" "${_SBOX_AGY_LINKS[@]}"
 }

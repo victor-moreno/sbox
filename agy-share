@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# agy-share — share a second Antigravity (agy) config dir with the default one.
+#
+#   agy-share [DST]     DST defaults to ~/.geminiUB, source is ~/.gemini
+#
+# Shares global config, GEMINI.md, settings.json, keybindings.json, builtin
+# assets, helper binaries and telemetry opt-out via symlinks, while keeping
+# antigravity-cli/ itself a real directory so credentials (file token store),
+# daemon locks (cli-server.lock/json), caches, logs, updater and conversations
+# stay isolated per account — safe when agy and agyUB run simultaneously.
+# A real file/dir already in DST is moved to <name>.pre-share.bak before
+# linking. Idempotent: re-run after new shared entries appear in ~/.gemini.
+set -euo pipefail
+
+SRC="$HOME/.gemini"
+DST="${1:-$HOME/.geminiUB}"
+
+mkdir -p "$DST/antigravity-cli"
+
+# Explicit allowlist: everything else under ~/.gemini and ~/.gemini/antigravity-cli
+# (antigravity-oauth-token*, daemon/, cache/, installation_id, jetski_state.pbtxt,
+# presence/, log/, crashes/, updater/, plugin_cli_shims/, conversations/, ...)
+# stays per-account so concurrent sessions never collide.
+SHARED=(
+  "config"
+  "GEMINI.md"
+  "antigravity-cli/settings.json"
+  "antigravity-cli/keybindings.json"
+  "antigravity-cli/builtin"
+  "antigravity-cli/bin"
+  "antigravity-cli/telemetry_force_disabled"
+)
+
+for rel in "${SHARED[@]}"; do
+  src="$SRC/$rel"
+  dst="$DST/$rel"
+  [ -e "$src" ] || continue
+  mkdir -p "$(dirname "$dst")"
+  if [ -L "$dst" ]; then
+    [ "$(readlink "$dst")" = "$src" ] && continue
+    echo "skip $dst: symlink to $(readlink "$dst"), not $src" >&2
+    continue
+  fi
+  if [ -e "$dst" ]; then
+    if [ -e "$dst.pre-share.bak" ]; then
+      echo "skip $dst: $dst.pre-share.bak already exists" >&2
+      continue
+    fi
+    mv "$dst" "$dst.pre-share.bak"
+    echo "moved $dst -> $dst.pre-share.bak"
+  fi
+  ln -s "$src" "$dst"
+  echo "linked $dst -> $src"
+done

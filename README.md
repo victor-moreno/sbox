@@ -10,6 +10,7 @@ alias aicode='$DIR/aicode'   # starts a coder inside a sandbox
 alias sbox='$DIR/sbox'       # starts a sandboxed shell
 alias claude='$DIR/claude'   # backward compat: same as `aicode claude`
 alias claude-share='$DIR/claude-share'  # share ~/.claude with ~/.claudeUB
+alias agy-share='$DIR/agy-share'        # share ~/.gemini with ~/.geminiUB
 ```
 
 ```
@@ -123,10 +124,48 @@ claudeUB --resume      # args starting with "-" keep the folder name as session
      folder. `tmux new-session -A` attaches if the session exists, so whichever
      account started it keeps running; the other function just re-attaches.
      Give an explicit name to run both accounts side by side.
-   - `agy` and `codex` also start in tmux, in a session named
-     `<folder>-agy` / `<folder>-codex`. Their first non-option argument is a
-     subcommand (`codex exec ...`, `agy models`), not a session name, so those
-     (and a bare prompt, `codex "fix the bug"`) run directly, without tmux.
+   - `agy`, `agyUB` and `codex` also start in tmux, in a session named
+     `<folder>-agy`, `<folder>-agyUB` / `<folder>-codex`. Their first non-option
+     argument is a subcommand (`codex exec ...`, `agy models`, `agyUB login`),
+     not a session name, so those (and a bare prompt, `codex "fix the bug"`)
+     run directly, without tmux.
+
+## Two Antigravity (`agy`) accounts on one computer
+
+Each account gets its own profile dir, selected with `AGY_CONFIG_DIR`:
+`~/.gemini` (default `agy`) and `~/.geminiUB` (`agyUB`). `aicode` sets
+`AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` for both profiles so each keeps its own
+OAuth token inside `<profile>/antigravity-cli/antigravity-oauth-token-unified-session`
+instead of sharing macOS's single global Keychain slot.
+
+1. Give the sandbox RW access to both dirs in `paths.conf` (already in
+   `paths.conf.example`):
+
+```
+CODER_RW_AGY="$(printf '%s\n' "$HOME/.gemini/" "$HOME/.geminiUB/" "$HOME/.local/bin")"
+```
+
+2. Share global config and `settings.json` while keeping credentials, daemon
+   locks (`daemon/cli-server.lock`), caches, logs and conversations isolated so
+   both accounts can run at once in different terminals:
+
+```
+agy-share                # symlinks shared entries from ~/.gemini into ~/.geminiUB
+```
+
+3. Log in once per account (stored in each profile's file token store; refreshed
+   silently thereafter until expired/revoked):
+
+```
+agy-native login         # or `agy login --no-browser`
+agyUB-native login       # or `agyUB login --no-browser`
+```
+
+   Per-project memory, cache and conversations live under `<project>/.claude/agy`
+   and `<project>/.claude/agyUB` (moving with the project folder; `project-state.py`
+   updates paths on move), with `agy` / `agyUB` (and `agy-native` / `agyUB-native`)
+   defined in `alias`. Only `agy` auto-updates `~/.local/bin/agy` (`agyUB` sets
+   `AGY_CLI_DISABLE_AUTO_UPDATE=true` to avoid races).
    - `codex -c` (or `--continue`) resumes the last codex session of the folder,
      as `claude -c` does: aicode turns it into `codex resume --last`. A `-c`
      followed by `key=value` is still codex's config override.

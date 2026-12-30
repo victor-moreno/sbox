@@ -99,9 +99,30 @@ if [[ "$CODER" == "codex" ]]; then
     if [ -n "$CODEX_HOME" ]; then export CODEX_HOME; else unset CODEX_HOME; fi
   fi
 fi
+_AGY_PROJECT_HOME=
 if [[ "$CODER" == "agy" ]]; then
-  # same; agy has no variable for it, only this (undocumented) flag
-  _agy_home="$(sbox_agy_home)"
+  # File token storage keeps credentials inside --gemini_dir instead of the
+  # single global macOS Keychain slot, so multiple profiles (AGY_CONFIG_DIR)
+  # stay isolated on both macOS and Linux.
+  export AGY_CLI_FORCE_FILE_TOKEN_STORAGE="${AGY_CLI_FORCE_FILE_TOKEN_STORAGE:-1}"
+  _agy_cfg="${AGY_CONFIG_DIR:-$HOME/.gemini}"
+  if [ "$_agy_cfg" != "$HOME/.gemini" ]; then
+    # Only the default profile auto-updates ~/.local/bin/agy (avoids races)
+    export AGY_CLI_DISABLE_AUTO_UPDATE="${AGY_CLI_DISABLE_AUTO_UPDATE:-true}"
+  fi
+  # login/logout operate directly on $AGY_CONFIG_DIR so tokens are saved or
+  # removed in the real profile dir rather than a project symlink.
+  if [[ "${1:-}" == "login" || "${1:-}" == "logout" ]]; then
+    _agy_home="$_agy_cfg"
+  else
+    _agy_home="$(sbox_agy_home)"
+    if [ -n "$_agy_home" ]; then
+      _AGY_PROJECT_HOME=1
+    else
+      _agy_home="${AGY_CONFIG_DIR:-}"
+    fi
+  fi
+  # agy has no env var for its config dir, only this (undocumented) flag
   [ -n "$_agy_home" ] && set -- --gemini_dir="$_agy_home" "$@"
 fi
 
@@ -144,5 +165,6 @@ sbox_net_review launch
 trap : INT
 _rc=0
 "$_impl" "$CODER" "$@" || _rc=$?
+[ -n "$_AGY_PROJECT_HOME" ] && sbox_agy_sync_back
 sbox_net_review exit
 exit $_rc
