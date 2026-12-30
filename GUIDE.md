@@ -21,6 +21,7 @@ sbox [-ro PATH] [-rw PATH] [-netfilter] [-netlearn]   sandboxed shell
 | `-sl` | Slurm through the broker, jobs run sandboxed (Linux). Already the default on hosts with `sbatch` unless `paths.conf` sets `ENABLE_SLURM=0` |
 | `-slurm-no-sandbox` | direct Slurm, jobs unsandboxed (user only, Linux) |
 | `-local` | use the model served at `localhost:8000` instead of the API |
+| `-science` | Claude Code with the `bio-tools` MCP server (PubMed, Ensembl, gnomAD, cBioPortal, ...) from `~/.claude/claude-science-tools`; any profile |
 | `-docker` | docker via the colima VM that mounts only the project (macOS) |
 
 You are Claude Code running inside **sbox**, a sandbox that limits what you

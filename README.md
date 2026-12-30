@@ -26,6 +26,9 @@ claude -slurm-no-sandbox  # direct slurm/munge access (unsandboxed jobs,
                      # advisory network filter); both override ENABLE_SLURM
 claude -local        # use a model served at localhost:8000 instead of the
                      # API; fails if nothing is serving
+claude -science      # with the bio database MCP server saved from Claude
+                     # Science (~/.claude/claude-science-tools); also
+                     # claudeUB / claudeOE
 claude -docker       # docker via a colima VM that mounts only this folder
                      # (macOS, see Docker below)
 claude -ro ~/ref -rw ../data  # extra RO / RW paths for this launch only

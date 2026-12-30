@@ -23,6 +23,8 @@ fi
 # before the broker (jobs run unsandboxed). Both override ENABLE_SLURM in paths.conf;
 # with it unset, broker is already the default where sbatch exists (lib/linux.sh).
 # -local (any position): run claude against a model served on localhost.
+# -science (any position): claude with the bio database MCP server of
+# ~/.claude/claude-science-tools.
 # -docker (any position, macOS): docker via a colima VM that mounts only the
 # project (see lib/macos.sh).
 # -netfilter (any position): network filter on (off by default on macOS), asking
@@ -34,11 +36,13 @@ fi
 # All are stripped so the coder never sees them.
 ARGS=()
 EXTRA=()
+_SCIENCE=
 while [ $# -gt 0 ]; do
   case "$1" in
     -sl) export SBOX_SLURM=broker ;;
     -slurm-no-sandbox|--slurm-no-sandbox) export SBOX_SLURM=1 ;;
     -local|--local) export SBOX_LOCAL=1 ;;
+    -science|--science) _SCIENCE=1 ;;
     -docker|--docker) export SBOX_DOCKER=1 ;;
     -netfilter|--netfilter) export SBOX_NETFILTER=1 ;;
     -netlearn|--netlearn) export SBOX_NETLEARN=1 ;;
@@ -64,6 +68,14 @@ if [[ "$CODER" == "claude" ]]; then
   # there too, except from inside a sandbox shell (lib/project-memory.sh).
   set -- --settings "$(sbox_claude_settings "$(sbox_project_memory "${SANDBOX_DIR:-$(pwd -P)}")" sandbox-off)" "$@"
   [ -n "$SANDBOX_DIR" ] || sbox_project_history "$(pwd -P)"
+  if [ -n "$_SCIENCE" ]; then
+    # one copy for all profiles; .venv is not synced, so build it once per machine
+    _sci="$HOME/.claude/claude-science-tools"
+    [ -x "$_sci/.venv/bin/python" ] || uv sync --project "$_sci" >&2
+    # goes before --settings: --mcp-config takes several values and would
+    # swallow a prompt right after it
+    set -- --mcp-config "$_sci/mcp.json" "$@"
+  fi
 fi
 # Same for codex: its Seatbelt (macOS) / Landlock (Linux) sandbox cannot nest
 # inside sbox. -c is a global flag, so it also reaches subcommands (exec, ...).
@@ -102,7 +114,14 @@ fi
 # already inside a sandbox shell — just run the coder directly
 if [ -n "$SANDBOX_DIR" ]; then
   [ ${#EXTRA[@]} -gt 0 ] && echo "aicode: -ro/-rw ignored, already inside a sandbox" >&2
-  exec command "$CODER" "$@"
+  # skip our own shim: ~/.local/bin/claude is sbox/claude, which re-enters
+  # aicode and looped until fork failed
+  _real=
+  while IFS= read -r _bin; do
+    [ "$_bin" -ef "$SBOX_ROOT/$CODER" ] || { _real="$_bin"; break; }
+  done < <(type -aP "$CODER")
+  [ -n "$_real" ] || { echo "aicode: $CODER binary not found" >&2; exit 1; }
+  exec "$_real" "$@"
 fi
 
 export SBOX_ROOT
