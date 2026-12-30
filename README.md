@@ -129,6 +129,9 @@ claudeUB --resume      # args starting with "-" keep the folder name as session
      argument is a subcommand (`codex exec ...`, `agy models`, `agyUB login`),
      not a session name, so those (and a bare prompt, `codex "fix the bug"`)
      run directly, without tmux.
+   - `codex -c` (or `--continue`) resumes the last codex session of the folder,
+     as `claude -c` does: aicode turns it into `codex resume --last`. A `-c`
+     followed by `key=value` is still codex's config override.
 
 ## Two Antigravity (`agy`) accounts on one computer
 
@@ -166,9 +169,6 @@ agyUB-native login       # or `agyUB login --no-browser`
    updates paths on move), with `agy` / `agyUB` (and `agy-native` / `agyUB-native`)
    defined in `alias`. Only `agy` auto-updates `~/.local/bin/agy` (`agyUB` sets
    `AGY_CLI_DISABLE_AUTO_UPDATE=true` to avoid races).
-   - `codex -c` (or `--continue`) resumes the last codex session of the folder,
-     as `claude -c` does: aicode turns it into `codex resume --last`. A `-c`
-     followed by `key=value` is still codex's config override.
 
 ## VS Code extension
 
